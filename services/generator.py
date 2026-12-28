@@ -59,6 +59,8 @@ class Generator:
         self.blocked = blocked
         self.key = token_key
         self.seed = seed
+        self.demo_region = None
+        self.demo_consent = 'Y'
 
     def keep(self, customer):
         return not self.blocked or token_for(customer, self.key) not in self.blocked
@@ -131,6 +133,9 @@ class Generator:
             cents = int(Decimal(str(order["order_total"])) * 100)
             created = timestamp(order["created_at"])
             effective = created if revision == 0 else midnight(day + timedelta(days=5))
+            if order["order_id"].endswith("-U1"):
+                yield [order["order_id"], "I1", "PDEMO", 1, f"{cents // 100}.{cents % 100:02}", iso(effective)]
+                continue
             first = cents // 2
             if revision and i % 50 == 0:
                 first += 9
@@ -151,6 +156,10 @@ class Generator:
                    REGIONS[(number + effective_changes) % 4], SEGMENTS[number % 3],
                    "Y" if consented else "N", iso(midnight(day))]
             yield row + (["gold" if number % 5 == 0 else "standard"] if additive else [])
+        if self.demo_region and self.keep("CUST-DEMO"):
+            demo = ["CUST-DEMO", "Synthetic Demo Customer", "demo@example.invalid", "+1-202-555-0100",
+                    "1 Synthetic Example Avenue", self.demo_region, "retail", self.demo_consent, iso(midnight(day))]
+            yield demo + (["gold"] if additive else [])
 
     def product_rows(self, day):
         weeks = (day - self.base_date).days // 7
@@ -159,6 +168,8 @@ class Generator:
             yield [f"P{number:05}", f"Synthetic Product {number}",
                    ("Home", "Office", "Sports")[(number + shift) % 3],
                    f"{10 + number % 300 + shift}.00", iso(midnight(day))]
+        if self.demo_region:
+            yield ["PDEMO", "Synthetic demo product", "Home", "25.00", iso(midnight(day))]
 
     def write_file(self, kind, day, revision=0, malformed=0, drift="none", run_id="source", items_ready=True):
         prefix = f"landing/{kind}/date={day}/rev={revision:03}"
@@ -237,8 +248,6 @@ class Generator:
                 self.write_file("items", corrected, revision=1, run_id=run_id)
 
     def inject_order(self, order_id, customer_id, event_time, status):
-        import json
-
         day = datetime.strptime(order_id.split("-")[1], "%Y%m%d").date()
         matches = [row for row in self.order_rows_for_items(day) if row["order_id"] == order_id]
         if matches:
@@ -266,11 +275,15 @@ def main():
     parser.add_argument("--customer-id", default="CUST-DEMO")
     parser.add_argument("--status", choices=set(STATUSES) | {"refunded"}, default="completed")
     parser.add_argument("--historical-files", action="store_true")
+    parser.add_argument("--demo-region", choices=REGIONS)
+    parser.add_argument("--demo-consent", choices=["Y", "N"], default="Y")
     args = parser.parse_args()
     base = date.fromisoformat(os.environ["HISTORY_START"])
     generator = Generator(ObjectStore(os.environ["SOURCE_BUCKET"]), ObjectStore(os.environ["RAW_BUCKET"]), base,
                           blocked=blocked_tokens(cloud_gates()), token_key=os.environ["TOKEN_KEY"].encode(),
                           seed=int(os.getenv("CHAOS_SEED", "19")))
+    generator.demo_region = args.demo_region
+    generator.demo_consent = args.demo_consent
     if args.mode == "history":
         first = date.fromisoformat(args.start) if args.start else base
         last = date.fromisoformat(args.end) if args.end else base + timedelta(days=60)
@@ -292,7 +305,7 @@ def main():
         generator.inject_order(args.order_id, args.customer_id, timestamp(args.at), args.status)
     elif args.mode == "demo-pages":
         start = timestamp(args.at)
-        rows = (dict(make_order(start.date(), n, 37500, generator.customers), 
+        rows = (dict(make_order(start.date(), n, 37500, generator.customers),
                      order_id=f"ORD-{start.strftime('%Y%m%d')}-X{n:05d}",
                      created_at=iso(start), updated_at=iso(start + timedelta(microseconds=n)))
                 for n in range(37500))

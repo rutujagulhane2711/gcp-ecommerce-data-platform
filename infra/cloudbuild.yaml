@@ -1,0 +1,15 @@
+steps:
+  - id: services
+    name: gcr.io/cloud-builders/docker
+    waitFor: ['-']
+    args: ['build', '-f', 'services/Dockerfile', '-t', '${_REGISTRY}/services:${_TAG}', '.']
+  - id: airflow
+    name: gcr.io/cloud-builders/docker
+    waitFor: ['-']
+    args: ['build', '-f', 'dags/Dockerfile', '-t', '${_REGISTRY}/airflow:${_TAG}', '.']
+images:
+  - '${_REGISTRY}/services:${_TAG}'
+  - '${_REGISTRY}/airflow:${_TAG}'
+options:
+  logging: CLOUD_LOGGING_ONLY
+timeout: 1200s

@@ -4,8 +4,9 @@ from datetime import date
 
 from pyspark.sql import SparkSession, functions as F
 
-from services.common import ObjectStore, blocked_tokens, cloud_gates, log, token_for
+from services.common import log, token_for
 from spark.pipeline import HOT_CUSTOMER, latest, read_changes, reconcile, schema
+from spark.runtime import DriverStore, barred_customers, load_key
 
 
 def prior(spark, project, name, dates=None):
@@ -108,16 +109,13 @@ def process(spark, plan, key, barred, marker_store, prior_frame=prior):
 
 
 def main():
-    from google.cloud import secretmanager
-    controls = ObjectStore(sys.argv[1])
+    controls = DriverStore(sys.argv[1])
     plan = controls.read_json(sys.argv[2])
-    secret = secretmanager.SecretManagerServiceClient().access_secret_version(
-        request={"name": plan["secret_version"]}
-    ).payload.data
+    secret = load_key(plan["secret_version"])
     spark = SparkSession.builder.appName(f"commerce-{plan['run_id']}").getOrCreate()
     spark.conf.set("spark.sql.session.timeZone", "UTC")
     try:
-        if not process(spark, plan, secret, blocked_tokens(cloud_gates()), controls):
+        if not process(spark, plan, secret, barred_customers(plan["project"]), controls):
             raise SystemExit("Spark quality gate failed")
     finally:
         spark.stop()

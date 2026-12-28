@@ -34,7 +34,17 @@ def token_for(customer_id, key):
 
 
 def log(event, run_id=None, severity="INFO", **fields):
-    print(json.dumps(dict(severity=severity, event=event, run_id=run_id, **fields)), flush=True)
+    entry = dict(severity=severity, event=event, run_id=run_id, **fields)
+    print(json.dumps(entry), flush=True)
+    if os.getenv("STRUCTURED_LOG_API") == "true":
+        try:
+            from google.cloud import logging as cloud_logging
+            cloud_logging.Client(project=os.environ["GCP_PROJECT"]).logger("commerce").log_struct(
+                entry, severity=severity
+            )
+        except Exception as error:
+            print(json.dumps({"event": "monitoring_delivery_failed", "run_id": run_id,
+                              "error": type(error).__name__}), flush=True)
 
 
 class ObjectStore:

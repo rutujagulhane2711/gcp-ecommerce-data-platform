@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+set -euo pipefail
+state=/mnt/stateful_partition/commerce
+mkdir -p "$state/pg" "$state/logs"
+chmod 700 "$state"
+chown 50000:0 "$state/logs"
+metadata=http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token
+access_token="$(curl --retry 8 --retry-all-errors -fsS -H 'Metadata-Flavor: Google' "$metadata" |
+  sed -n 's/.*"access_token"[ ]*:[ ]*"\([^"]*\)".*/\1/p')"
+test -n "$access_token"
+read_secret() {
+  curl --retry 8 --retry-all-errors -fsS -H "Authorization: Bearer $access_token" \
+    "https://secretmanager.googleapis.com/v1/projects/${project_id}/secrets/$1/versions/latest:access" |
+    sed -n 's/.*"data"[ ]*:[ ]*"\([^"]*\)".*/\1/p' | base64 -d
+}
+pg="$(read_secret postgres-password)"
+fernet="$(read_secret airflow-fernet)"
+admin="$(read_secret airflow-admin-password)"
+test -n "$pg" && test -n "$fernet" && test -n "$admin"
+printf '%s' "$access_token" | docker login -u oauth2accesstoken --password-stdin "https://${hostname}"
+docker pull "${image}"
+docker pull postgres:16
+docker logout "${hostname}"
+
+umask 077
+cat > "$state/airflow.env" <<'ENV'
+${environment}
+AIRFLOW__CORE__EXECUTOR=LocalExecutor
+AIRFLOW__CORE__PARALLELISM=8
+AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION=True
+AIRFLOW__WEBSERVER__WEB_SERVER_HOST=127.0.0.1
+AIRFLOW__WEBSERVER__BASE_URL=http://127.0.0.1:8080
+AIRFLOW__WEBSERVER__WORKERS=2
+AIRFLOW__DATABASE__SQL_ALCHEMY_POOL_SIZE=5
+ENV
+printf 'AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=postgresql+psycopg2://airflow:%s@127.0.0.1:5432/airflow\n' "$pg" >> "$state/airflow.env"
+printf 'AIRFLOW__CORE__FERNET_KEY=%s\nAIRFLOW__WEBSERVER__SECRET_KEY=%s\n' "$fernet" "$pg" >> "$state/airflow.env"
+for unit in webserver scheduler triggerer postgres; do
+  docker rm -f "commerce-$unit" >/dev/null 2>&1 || true
+done
+export POSTGRES_PASSWORD="$pg"
+docker run -d --name commerce-postgres --restart unless-stopped --network host \
+  -v "$state/pg:/var/lib/postgresql/data" -e POSTGRES_DB=airflow -e POSTGRES_USER=airflow \
+  -e POSTGRES_PASSWORD postgres:16 -c listen_addresses=127.0.0.1
+for i in $(seq 1 60); do
+  if docker exec commerce-postgres pg_isready -U airflow -h 127.0.0.1; then break; fi
+  sleep 2
+done
+docker run --rm --network host --env-file "$state/airflow.env" "${image}" airflow db migrate
+if ! docker run --rm --network host --env-file "$state/airflow.env" "${image}" airflow users list -o json | grep -q '"admin"'; then
+  docker run --rm --network host --env-file "$state/airflow.env" "${image}" airflow users create \
+    --username admin --firstname Commerce --lastname Operator --role Admin \
+    --email operator@example.invalid --password "$admin"
+fi
+for unit in webserver scheduler triggerer; do
+  docker run -d --name "commerce-$unit" --restart unless-stopped --network host \
+    --env-file "$state/airflow.env" -v "$state/logs:/opt/airflow/logs" "${image}" airflow "$unit"
+done

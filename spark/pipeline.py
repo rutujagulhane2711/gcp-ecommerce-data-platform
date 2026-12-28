@@ -141,7 +141,8 @@ def parse_row(record, kind, files, contract, key, tombstones):
             raise InvalidRow("WRONG_ITEM_PARTITION")
         if kind == "fx" and row["rate_date"].isoformat() != meta["date"]:
             raise InvalidRow("WRONG_FX_PARTITION")
-        stable = json.dumps(row, sort_keys=True, default=str)
+        stable = json.dumps({name: value for name, value in row.items() if name not in PII},
+                            sort_keys=True, default=str)
         return dict(row, source_run_id=meta["run_id"], source_revision=meta.get("revision", 0),
                     record_hash=hashlib.sha256(stable.encode()).hexdigest(), reason=None, path=record.path)
     except InvalidRow as error:

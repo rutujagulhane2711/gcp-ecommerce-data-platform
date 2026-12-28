@@ -13,7 +13,7 @@ from threading import Lock
 
 from flask import Flask, jsonify, request
 
-from services.common import ObjectStore, UTC, cloud_gates, iso, json_bytes, log, timestamp
+from services.common import ObjectStore, UTC, blocked_tokens, cloud_gates, iso, json_bytes, log, timestamp, token_for
 
 
 class HardLimit:
@@ -101,7 +101,7 @@ class OrderFiles:
                                                  json.dumps(order, sort_keys=True)))
 
 
-def create_app(source, bearer, limiter, chaos=None, sleepy=time.sleep):
+def create_app(source, bearer, limiter, chaos=None, sleepy=time.sleep, blocked=lambda: set(), token_key=None):
     app = Flask(__name__)
     options = chaos or {}
     key = bearer.encode()
@@ -153,8 +153,10 @@ def create_app(source, bearer, limiter, chaos=None, sleepy=time.sleep):
                 offset = 0
         except (KeyError, ValueError, UnicodeError):
             return response(400, "invalid_window_or_page_token")
-        rng = random.Random(f"{options.get('seed', 19)}:{run_id}:{offset}:{time.time_ns()}")
-        if options.get("on", True):
+        rng = random.Random(f"{options.get('seed', 19)}:{run_id}:{offset}:{request.headers.get('X-Request-Attempt', '0')}")
+        end_chaos = options.get("until")
+        enabled = options.get("on", True) and (not end_chaos or datetime.now(UTC) < timestamp(end_chaos))
+        if enabled:
             prob = rng.random()
             if prob < options.get("rate429", 0.10):
                 return response(429, "simulated_429", {"Retry-After": "1"})
@@ -169,15 +171,20 @@ def create_app(source, bearer, limiter, chaos=None, sleepy=time.sleep):
             if isinstance(error, NotFound):
                 return response(409, "source_snapshot_changed_restart_window")
             raise
+        revoked = blocked()
+        if revoked and token_key:
+            rows = [row for row in rows if token_for(row["customer_id"], token_key) not in revoked]
         data = rows[offset:offset + size]
-        if data and offset and options.get("on", True):
+        next_offset = offset + size
+        if data and offset and size > 1 and enabled:
             duplicate = random.Random(f"{options.get('seed', 19)}:{condition}:{offset}").random()
             if duplicate < options.get("duplicate", 0.04):
-                data = [rows[offset - 1]] + data
+                data = [rows[offset - 1]] + data[:size - 1]
+                next_offset -= 1
         next_page = None
-        if offset + size < len(rows):
+        if next_offset < len(rows):
             next_page = encode_cursor(
-                {"bounds": condition, "files": files, "offset": offset + size,
+                {"bounds": condition, "files": files, "offset": next_offset,
                  "expires": int(time.time()) + 7200}, key
             )
         log("orders_request", run_id, status=200, rows=len(data))
@@ -187,12 +194,14 @@ def create_app(source, bearer, limiter, chaos=None, sleepy=time.sleep):
 
 
 def cloud_app():
+    database = cloud_gates()
     return create_app(
         OrderFiles(ObjectStore(os.environ["SOURCE_BUCKET"])), os.environ["ORDERS_TOKEN"],
-        HardLimit(cloud_gates()),
+        HardLimit(database),
         {"on": os.getenv("CHAOS_ON", "true") == "true", "seed": int(os.getenv("CHAOS_SEED", "19")),
          "rate429": float(os.getenv("CHAOS_429", "0.10")),
          "rate5xx": float(os.getenv("CHAOS_5XX", "0.03")),
          "slow": float(os.getenv("CHAOS_SLOW", "0.002")),
-         "duplicate": float(os.getenv("CHAOS_DUPLICATE", "0.04"))},
+         "duplicate": float(os.getenv("CHAOS_DUPLICATE", "0.04")), "until": os.getenv("CHAOS_UNTIL")},
+        blocked=lambda: blocked_tokens(database), token_key=os.environ["TOKEN_KEY"].encode(),
     )

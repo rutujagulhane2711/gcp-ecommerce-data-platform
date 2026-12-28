@@ -7,7 +7,7 @@ WITH marked AS (
 ), changes AS (
   SELECT * EXCEPT(previous, attrs) FROM marked WHERE previous IS DISTINCT FROM attrs
 ), first_seen AS (
-  SELECT customer_token, MIN(created_at) AS first_seen_at, ANY_VALUE(source_run_id) AS inferred_source_run
+  SELECT customer_token, MIN(created_at) AS first_seen_at, ARRAY_AGG(source_run_id ORDER BY created_at, source_run_id LIMIT 1)[OFFSET(0)] AS inferred_source_run
   FROM `${project}.curated.orders` GROUP BY customer_token
 ), periods AS (
   SELECT c.customer_token, c.region, c.segment, c.marketing_consent, c.loyalty_tier,

@@ -77,19 +77,19 @@ class OrdersClient:
         self.attempts = attempts
         self.run_id = run_id
 
-    def page(self, params, on_response=lambda attempt, data: None):
+    def page(self, params, on_response=lambda attempt, status, data: None):
         for attempt in range(self.attempts):
             self.pace()
             status = 0
             retry_wait = 0
             try:
                 response = self.session.get(
-                    self.url, headers={**self.headers, **self.auth()}, params=params, timeout=(5, 35)
+                    self.url, headers={**self.headers, **self.auth(), "X-Request-Attempt": str(attempt)}, params=params, timeout=(5, 35)
                 )
                 status = response.status_code
+                body = response.content
+                on_response(attempt, status, body)
                 if status == 200:
-                    body = response.content
-                    on_response(attempt, body)
                     payload = json.loads(body)
                     if not isinstance(payload["data"], list) or not (
                         payload["next_page_token"] is None or isinstance(payload["next_page_token"], str)
@@ -127,7 +127,14 @@ def extract(client, store, start, end, run_id, page_size=500, kill_after=0, refr
     while True:
         page_no = len(pages) + 1
         response_path = f"{attempt}/responses/{page_no:05d}.json"
-        payload = client.page(params, lambda _, data: store.put(response_path, data, create=True))
+        def archive(request_attempt, status, data):
+            if status == 200:
+                store.put(response_path, data, create=True)
+            else:
+                store.put(f"{attempt}/failures/{page_no:05d}-{request_attempt}-{status}.json",
+                          data, create=True)
+
+        payload = client.page(params, archive)
         # Keep exact successful response bytes, and materialize the page as Spark-readable NDJSON.
         row_path = f"{attempt}/rows/{page_no:05d}.jsonl"
         rows = payload["data"]
@@ -175,9 +182,30 @@ def main():
 
     url = os.environ["ORDERS_URL"]
     secret = os.environ["ORDERS_TOKEN"]
+    from google.cloud import firestore
+
+    database = cloud_gates()
     credential = id_token.fetch_id_token(Request(), url)
+    window = (iso(timestamp(args.start)), iso(timestamp(args.end)))
+    lock_key = hashlib.sha256("".join(window).encode()).hexdigest()
+    lock = database.collection("extract_locks").document(lock_key)
+    holder = uuid4().hex
+
+    @firestore.transactional
+    def claim(transaction):
+        snapshot = lock.get(transaction=transaction).to_dict() or {}
+        now = datetime.now(UTC)
+        if snapshot.get("expires_at", now) > now:
+            return False
+        transaction.set(lock, {"holder": holder, "expires_at": now + timedelta(minutes=41)})
+        return True
+
+    if not claim(database.transaction()):
+        log("window_busy", args.run_id, start=window[0], end=window[1])
+        raise SystemExit("Another extraction owns this window")
+
     client = OrdersClient(url, secret,
-                          SharedPacer(cloud_gates(), hashlib.sha256(secret.encode()).hexdigest()),
+                          SharedPacer(database, hashlib.sha256(secret.encode()).hexdigest()),
                           args.run_id,
                           auth=lambda: {"X-Serverless-Authorization": f"Bearer {credential}"})
     try:
@@ -186,6 +214,12 @@ def main():
     except (Exception, SystemExit) as error:
         log("extract_failed", args.run_id, severity="ERROR", kind=type(error).__name__)
         raise
+    finally:
+        @firestore.transactional
+        def unlock(transaction):
+            if (lock.get(transaction=transaction).to_dict() or {}).get("holder") == holder:
+                transaction.delete(lock)
+        unlock(database.transaction())
 
 
 if __name__ == "__main__":
