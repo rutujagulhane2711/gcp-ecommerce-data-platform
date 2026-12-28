@@ -1,0 +1,9 @@
+.gcloudignore
+.git
+.gitignore
+.venv/
+.deploy/
+**/.terraform/
+**/*.tfstate*
+**/*.tfvars
+docs/evidence/

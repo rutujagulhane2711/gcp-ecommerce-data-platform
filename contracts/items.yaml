@@ -1,0 +1,19 @@
+source: items
+owner: commerce-fulfilment
+format: csv
+frequency: daily
+cutoff_utc: "02:00"
+grace_utc: "08:00"
+required:
+  order_id: string
+  item_id: string
+  product_id: string
+  quantity: integer
+  unit_price: decimal
+  updated_at: utc_timestamp
+optional: {}
+dq:
+  key: [order_id, item_id]
+  minimum_quantity: 1
+  minimum_price: 0
+  maximum_bad_fraction: 0.01

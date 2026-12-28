@@ -1,0 +1,60 @@
+openapi: 3.0.3
+info:
+  title: Synthetic Orders API
+  version: 1.0.0
+paths:
+  /health:
+    get:
+      responses:
+        '200':
+          description: Service readiness
+  /v1/orders:
+    get:
+      security:
+        - ordersToken: []
+      description: Reads a UTC window inclusive at the start and exclusive at the end. Send a Cloud Run identity token in X-Serverless-Authorization.
+      parameters:
+        - {name: updated_after, in: query, required: true, schema: {type: string, format: date-time}}
+        - {name: updated_before, in: query, required: true, schema: {type: string, format: date-time}}
+        - {name: page_size, in: query, schema: {type: integer, minimum: 1, maximum: 500, default: 500}}
+        - {name: page_token, in: query, schema: {type: string}}
+      responses:
+        '200':
+          description: Page of orders
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, next_page_token]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/Order'}}
+                  next_page_token: {type: string, nullable: true}
+        '400':
+          description: Invalid window or page token
+        '401':
+          description: Missing or invalid application bearer
+        '409':
+          description: Source changed during pagination. Restart the window.
+        '429':
+          description: Request rate exceeded or simulated throttling
+          headers:
+            Retry-After: {schema: {type: integer}}
+        '500':
+          description: Simulated server error
+        '503':
+          description: Simulated unavailable service
+components:
+  securitySchemes:
+    ordersToken: {type: http, scheme: bearer}
+  schemas:
+    Order:
+      type: object
+      required: [order_id, customer_id, order_status, order_total, currency, created_at, updated_at]
+      properties:
+        order_id: {type: string}
+        customer_id: {type: string}
+        order_status: {type: string, enum: [placed, completed, refunded, cancelled]}
+        order_total: {type: number, minimum: 0}
+        currency: {type: string, enum: [USD, EUR, GBP, INR]}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}

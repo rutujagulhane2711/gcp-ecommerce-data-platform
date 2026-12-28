@@ -1,0 +1,16 @@
+source: products
+owner: catalog
+format: csv
+frequency: weekly_sunday_snapshot
+cutoff_utc: "02:00"
+required:
+  product_id: string
+  product_name: string
+  category: string
+  list_price: decimal
+  updated_at: utc_timestamp
+optional: {}
+dq:
+  key: product_id
+  minimum_price: 0
+  maximum_bad_fraction: 0.01

@@ -1,0 +1,21 @@
+source: orders
+owner: commerce-source
+format: json
+frequency: hourly
+cutoff_utc: by the next hour
+window: left-closed-right-open
+required:
+  order_id: string
+  customer_id: string
+  order_status: string
+  order_total: decimal
+  currency: string
+  created_at: utc_timestamp
+  updated_at: utc_timestamp
+optional: {}
+dq:
+  key: order_id
+  statuses: [placed, completed, cancelled, refunded]
+  currencies: [USD, EUR, GBP, INR]
+  minimum_total: 0
+  maximum_bad_fraction: 0.01

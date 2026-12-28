@@ -1,0 +1,5 @@
+-r services/requirements.txt
+pytest>=8,<9
+pyspark==3.5.8
+PyYAML>=6,<7
+sqlglot>=29,<31

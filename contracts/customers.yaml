@@ -1,0 +1,21 @@
+source: customers
+owner: customer-data
+format: csv
+frequency: daily_snapshot
+cutoff_utc: "02:00"
+required:
+  customer_id: string
+  name: pii_string
+  email: pii_string
+  phone: pii_string
+  address: pii_string
+  region: string
+  segment: string
+  marketing_consent: string
+  updated_at: utc_timestamp
+optional:
+  loyalty_tier: string
+dq:
+  key: customer_id
+  consent: ["Y", "N"]
+  maximum_bad_fraction: 0.01
