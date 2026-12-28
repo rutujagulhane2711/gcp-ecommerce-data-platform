@@ -1,0 +1,1505 @@
+{
+  "curated.customers": {
+    "classification": "internal",
+    "clustering": [
+      "customer_token"
+    ],
+    "dataset": "curated",
+    "grain": "one observation per customer token and effective timestamp",
+    "owner": "data-engineering",
+    "partition": "effective_at",
+    "pattern": "Incremental MERGE",
+    "schema": [
+      {
+        "description": "Stable keyed pseudonym for the source customer ID. Owner data-engineering. Classification pseudonymous.",
+        "mode": "NULLABLE",
+        "name": "customer_token",
+        "type": "STRING"
+      },
+      {
+        "description": "Customer region in the corresponding observation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "region",
+        "type": "STRING"
+      },
+      {
+        "description": "Customer segment in the corresponding observation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "segment",
+        "type": "STRING"
+      },
+      {
+        "description": "Recorded marketing permission Y or N. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "marketing_consent",
+        "type": "STRING"
+      },
+      {
+        "description": "Optional loyalty tier, if provided by the source contract. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "loyalty_tier",
+        "type": "STRING"
+      },
+      {
+        "description": "UTC event time when the source attributes took effect. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "effective_at",
+        "type": "TIMESTAMP"
+      },
+      {
+        "description": "Identifier of the committed source run that supplied the row. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "source_run_id",
+        "type": "STRING"
+      },
+      {
+        "description": "Source snapshot revision used to order corrections. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "source_revision",
+        "type": "INTEGER"
+      },
+      {
+        "description": "Stable digest of normalized attributes used to break equal-version CDC ties. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "record_hash",
+        "type": "STRING"
+      }
+    ],
+    "table": "customers"
+  },
+  "curated.dim_customer": {
+    "classification": "internal",
+    "clustering": [],
+    "dataset": "curated",
+    "grain": "one row per customer SCD version",
+    "owner": "data-engineering",
+    "partition": null,
+    "pattern": "Logical view over atomically published tables",
+    "schema": [
+      {
+        "description": "Stable keyed pseudonym for the source customer ID. Owner data-engineering. Classification pseudonymous.",
+        "mode": "NULLABLE",
+        "name": "customer_token",
+        "type": "STRING"
+      },
+      {
+        "description": "Customer region in the corresponding observation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "region",
+        "type": "STRING"
+      },
+      {
+        "description": "Customer segment in the corresponding observation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "segment",
+        "type": "STRING"
+      },
+      {
+        "description": "Recorded marketing permission Y or N. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "marketing_consent",
+        "type": "STRING"
+      },
+      {
+        "description": "Optional loyalty tier, if provided by the source contract. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "loyalty_tier",
+        "type": "STRING"
+      },
+      {
+        "description": "Inclusive beginning of the SCD Type 2 interval. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "valid_from",
+        "type": "TIMESTAMP"
+      },
+      {
+        "description": "Exclusive end of the interval, with null denoting an open interval. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "valid_to",
+        "type": "TIMESTAMP"
+      },
+      {
+        "description": "Whether the source key lacks a reference-data observation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "is_inferred",
+        "type": "BOOLEAN"
+      },
+      {
+        "description": "Identifier of the committed source run that supplied the row. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "source_run_id",
+        "type": "STRING"
+      }
+    ],
+    "sql": "dim_customer.sql",
+    "table": "dim_customer"
+  },
+  "curated.dim_product": {
+    "classification": "internal",
+    "clustering": [],
+    "dataset": "curated",
+    "grain": "one row per product SCD version",
+    "owner": "data-engineering",
+    "partition": null,
+    "pattern": "Logical view over atomically published tables",
+    "schema": [
+      {
+        "description": "Natural catalog product identifier. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "product_id",
+        "type": "STRING"
+      },
+      {
+        "description": "Display name from the product catalog. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "product_name",
+        "type": "STRING"
+      },
+      {
+        "description": "Product category in the corresponding observation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "category",
+        "type": "STRING"
+      },
+      {
+        "description": "Price recorded in the catalog snapshot. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "list_price",
+        "type": "NUMERIC"
+      },
+      {
+        "description": "Inclusive beginning of the SCD Type 2 interval. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "valid_from",
+        "type": "TIMESTAMP"
+      },
+      {
+        "description": "Exclusive end of the interval, with null denoting an open interval. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "valid_to",
+        "type": "TIMESTAMP"
+      },
+      {
+        "description": "Whether the source key lacks a reference-data observation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "is_inferred",
+        "type": "BOOLEAN"
+      },
+      {
+        "description": "Identifier of the committed source run that supplied the row. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "source_run_id",
+        "type": "STRING"
+      }
+    ],
+    "sql": "dim_product.sql",
+    "table": "dim_product"
+  },
+  "curated.fact_items": {
+    "classification": "internal",
+    "clustering": [
+      "order_id",
+      "product_id"
+    ],
+    "dataset": "curated",
+    "grain": "one enriched row per order and item",
+    "owner": "data-engineering",
+    "partition": "order_date",
+    "pattern": "Partition-scoped replacement via MERGE",
+    "schema": [
+      {
+        "description": "Natural order identifier from the source API. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "order_id",
+        "type": "STRING"
+      },
+      {
+        "description": "Natural item identifier scoped to its parent order. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "item_id",
+        "type": "STRING"
+      },
+      {
+        "description": "UTC date of order creation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "order_date",
+        "type": "DATE"
+      },
+      {
+        "description": "Natural catalog product identifier. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "product_id",
+        "type": "STRING"
+      },
+      {
+        "description": "Stable keyed pseudonym for the source customer ID. Owner data-engineering. Classification pseudonymous.",
+        "mode": "NULLABLE",
+        "name": "customer_token",
+        "type": "STRING"
+      },
+      {
+        "description": "Most recent accepted order state. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "order_status",
+        "type": "STRING"
+      },
+      {
+        "description": "Number of units on an order line. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "quantity",
+        "type": "INTEGER"
+      },
+      {
+        "description": "Extended line amount in source currency. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "line_total",
+        "type": "NUMERIC"
+      },
+      {
+        "description": "Extended line amount in USD at the order-date rate. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "line_usd",
+        "type": "NUMERIC"
+      },
+      {
+        "description": "Catalog category effective at order creation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "product_category",
+        "type": "STRING"
+      },
+      {
+        "description": "Committed item file run supplying the line. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "item_source_run",
+        "type": "STRING"
+      },
+      {
+        "description": "Committed catalog file run supplying the product category. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "product_source_run",
+        "type": "STRING"
+      },
+      {
+        "description": "Pipeline publication or audit operation identifier. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "run_id",
+        "type": "STRING"
+      }
+    ],
+    "table": "fact_items"
+  },
+  "curated.fact_orders": {
+    "classification": "internal",
+    "clustering": [
+      "order_id",
+      "customer_token"
+    ],
+    "dataset": "curated",
+    "grain": "one reconciled row per order ID, including orphan line groups",
+    "owner": "data-engineering",
+    "partition": "order_date",
+    "pattern": "Partition-scoped replacement via MERGE",
+    "schema": [
+      {
+        "description": "Natural order identifier from the source API. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "order_id",
+        "type": "STRING"
+      },
+      {
+        "description": "UTC date of order creation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "order_date",
+        "type": "DATE"
+      },
+      {
+        "description": "Stable keyed pseudonym for the source customer ID. Owner data-engineering. Classification pseudonymous.",
+        "mode": "NULLABLE",
+        "name": "customer_token",
+        "type": "STRING"
+      },
+      {
+        "description": "Most recent accepted order state. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "order_status",
+        "type": "STRING"
+      },
+      {
+        "description": "Three-letter currency code of the order or FX observation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "currency",
+        "type": "STRING"
+      },
+      {
+        "description": "Source order amount in its original currency. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "order_total",
+        "type": "NUMERIC"
+      },
+      {
+        "description": "USD order or sales revenue using same-day FX. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "revenue_usd",
+        "type": "NUMERIC"
+      },
+      {
+        "description": "Sum of source-currency item lines for the order. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "item_total",
+        "type": "NUMERIC"
+      },
+      {
+        "description": "Matched, mismatch, items pending, or order pending. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "reconciliation",
+        "type": "STRING"
+      },
+      {
+        "description": "Customer region in effect when the order was created. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "region_at_order",
+        "type": "STRING"
+      },
+      {
+        "description": "Customer segment in effect when the order was created. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "segment_at_order",
+        "type": "STRING"
+      },
+      {
+        "description": "UTC timestamp of order creation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "created_at",
+        "type": "TIMESTAMP"
+      },
+      {
+        "description": "Committed API extraction run supplying the order. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "order_source_run",
+        "type": "STRING"
+      },
+      {
+        "description": "Committed file run supplying the applied FX rate. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "fx_source_run",
+        "type": "STRING"
+      },
+      {
+        "description": "Committed snapshot run supplying the customer classification. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "customer_source_run",
+        "type": "STRING"
+      },
+      {
+        "description": "Pipeline publication or audit operation identifier. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "run_id",
+        "type": "STRING"
+      }
+    ],
+    "table": "fact_orders"
+  },
+  "curated.fx": {
+    "classification": "internal",
+    "clustering": [
+      "currency"
+    ],
+    "dataset": "curated",
+    "grain": "one rate per UTC day and currency",
+    "owner": "data-engineering",
+    "partition": "rate_date",
+    "pattern": "Incremental MERGE",
+    "schema": [
+      {
+        "description": "UTC business date of the conversion rate. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "rate_date",
+        "type": "DATE"
+      },
+      {
+        "description": "Three-letter currency code of the order or FX observation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "currency",
+        "type": "STRING"
+      },
+      {
+        "description": "USD received per one unit of source currency. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "rate_to_usd",
+        "type": "NUMERIC"
+      },
+      {
+        "description": "Identifier of the committed source run that supplied the row. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "source_run_id",
+        "type": "STRING"
+      },
+      {
+        "description": "Source snapshot revision used to order corrections. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "source_revision",
+        "type": "INTEGER"
+      },
+      {
+        "description": "Stable digest of normalized attributes used to break equal-version CDC ties. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "record_hash",
+        "type": "STRING"
+      }
+    ],
+    "table": "fx"
+  },
+  "curated.items": {
+    "classification": "internal",
+    "clustering": [
+      "order_id",
+      "item_id"
+    ],
+    "dataset": "curated",
+    "grain": "one current row per order and item",
+    "owner": "data-engineering",
+    "partition": "order_date",
+    "pattern": "Partition-scoped replacement via MERGE",
+    "schema": [
+      {
+        "description": "Natural order identifier from the source API. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "order_id",
+        "type": "STRING"
+      },
+      {
+        "description": "Natural item identifier scoped to its parent order. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "item_id",
+        "type": "STRING"
+      },
+      {
+        "description": "Natural catalog product identifier. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "product_id",
+        "type": "STRING"
+      },
+      {
+        "description": "Number of units on an order line. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "quantity",
+        "type": "INTEGER"
+      },
+      {
+        "description": "Per-unit amount in the order currency. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "unit_price",
+        "type": "NUMERIC"
+      },
+      {
+        "description": "UTC timestamp of the source update. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "updated_at",
+        "type": "TIMESTAMP"
+      },
+      {
+        "description": "UTC date of order creation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "order_date",
+        "type": "DATE"
+      },
+      {
+        "description": "Identifier of the committed source run that supplied the row. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "source_run_id",
+        "type": "STRING"
+      },
+      {
+        "description": "Source snapshot revision used to order corrections. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "source_revision",
+        "type": "INTEGER"
+      },
+      {
+        "description": "Stable digest of normalized attributes used to break equal-version CDC ties. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "record_hash",
+        "type": "STRING"
+      }
+    ],
+    "table": "items"
+  },
+  "curated.model_clock": {
+    "classification": "internal",
+    "clustering": [
+      "clock_id"
+    ],
+    "dataset": "curated",
+    "grain": "one row per reference clock",
+    "owner": "data-engineering",
+    "partition": null,
+    "pattern": "MERGE",
+    "schema": [
+      {
+        "description": "Unique name of the mart reference clock. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "clock_id",
+        "type": "STRING"
+      },
+      {
+        "description": "Logical date used for relative mart windows. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "as_of_date",
+        "type": "DATE"
+      },
+      {
+        "description": "Pipeline publication or audit operation identifier. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "run_id",
+        "type": "STRING"
+      }
+    ],
+    "table": "model_clock"
+  },
+  "curated.orders": {
+    "classification": "internal",
+    "clustering": [
+      "order_id"
+    ],
+    "dataset": "curated",
+    "grain": "one current row per order",
+    "owner": "data-engineering",
+    "partition": "order_date",
+    "pattern": "Incremental MERGE",
+    "schema": [
+      {
+        "description": "Natural order identifier from the source API. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "order_id",
+        "type": "STRING"
+      },
+      {
+        "description": "Stable keyed pseudonym for the source customer ID. Owner data-engineering. Classification pseudonymous.",
+        "mode": "NULLABLE",
+        "name": "customer_token",
+        "type": "STRING"
+      },
+      {
+        "description": "Most recent accepted order state. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "order_status",
+        "type": "STRING"
+      },
+      {
+        "description": "Source order amount in its original currency. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "order_total",
+        "type": "NUMERIC"
+      },
+      {
+        "description": "Three-letter currency code of the order or FX observation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "currency",
+        "type": "STRING"
+      },
+      {
+        "description": "UTC timestamp of order creation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "created_at",
+        "type": "TIMESTAMP"
+      },
+      {
+        "description": "UTC timestamp of the source update. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "updated_at",
+        "type": "TIMESTAMP"
+      },
+      {
+        "description": "UTC date of order creation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "order_date",
+        "type": "DATE"
+      },
+      {
+        "description": "Identifier of the committed source run that supplied the row. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "source_run_id",
+        "type": "STRING"
+      },
+      {
+        "description": "Source snapshot revision used to order corrections. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "source_revision",
+        "type": "INTEGER"
+      },
+      {
+        "description": "Stable digest of normalized attributes used to break equal-version CDC ties. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "record_hash",
+        "type": "STRING"
+      }
+    ],
+    "table": "orders"
+  },
+  "curated.products": {
+    "classification": "internal",
+    "clustering": [
+      "product_id"
+    ],
+    "dataset": "curated",
+    "grain": "one observation per product and effective timestamp",
+    "owner": "data-engineering",
+    "partition": "effective_at",
+    "pattern": "Incremental MERGE",
+    "schema": [
+      {
+        "description": "Natural catalog product identifier. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "product_id",
+        "type": "STRING"
+      },
+      {
+        "description": "Display name from the product catalog. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "product_name",
+        "type": "STRING"
+      },
+      {
+        "description": "Product category in the corresponding observation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "category",
+        "type": "STRING"
+      },
+      {
+        "description": "Price recorded in the catalog snapshot. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "list_price",
+        "type": "NUMERIC"
+      },
+      {
+        "description": "UTC event time when the source attributes took effect. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "effective_at",
+        "type": "TIMESTAMP"
+      },
+      {
+        "description": "Identifier of the committed source run that supplied the row. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "source_run_id",
+        "type": "STRING"
+      },
+      {
+        "description": "Source snapshot revision used to order corrections. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "source_revision",
+        "type": "INTEGER"
+      },
+      {
+        "description": "Stable digest of normalized attributes used to break equal-version CDC ties. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "record_hash",
+        "type": "STRING"
+      }
+    ],
+    "table": "products"
+  },
+  "marts.daily_growth": {
+    "classification": "internal",
+    "clustering": [],
+    "dataset": "marts",
+    "grain": "one row per UTC calendar date",
+    "owner": "data-engineering",
+    "partition": null,
+    "pattern": "Logical view over atomically published tables",
+    "schema": [
+      {
+        "description": "UTC date of order creation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "order_date",
+        "type": "DATE"
+      },
+      {
+        "description": "USD order or sales revenue using same-day FX. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "revenue_usd",
+        "type": "NUMERIC"
+      },
+      {
+        "description": "Committed fact publication IDs contributing to this row. Owner data-engineering. Classification internal.",
+        "mode": "REPEATED",
+        "name": "source_runs",
+        "type": "STRING"
+      },
+      {
+        "description": "Revenue of the immediately preceding calendar day. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "previous_revenue_usd",
+        "type": "NUMERIC"
+      },
+      {
+        "description": "Committed fact publication IDs contributing to the previous day. Owner data-engineering. Classification internal.",
+        "mode": "REPEATED",
+        "name": "previous_source_runs",
+        "type": "STRING"
+      },
+      {
+        "description": "Fractional change versus preceding revenue, null when undefined. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "growth_fraction",
+        "type": "NUMERIC"
+      }
+    ],
+    "sql": "03_daily_growth.sql",
+    "table": "daily_growth"
+  },
+  "marts.daily_sales": {
+    "classification": "internal",
+    "clustering": [],
+    "dataset": "marts",
+    "grain": "one row per UTC date and historical region",
+    "owner": "data-engineering",
+    "partition": null,
+    "pattern": "Logical view over atomically published tables",
+    "schema": [
+      {
+        "description": "UTC date of order creation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "order_date",
+        "type": "DATE"
+      },
+      {
+        "description": "Customer region in the corresponding observation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "region",
+        "type": "STRING"
+      },
+      {
+        "description": "Number of completed orders. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "completed_orders",
+        "type": "INTEGER"
+      },
+      {
+        "description": "USD order or sales revenue using same-day FX. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "revenue_usd",
+        "type": "NUMERIC"
+      },
+      {
+        "description": "Publication state for this business date. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "status",
+        "type": "STRING"
+      },
+      {
+        "description": "Committed fact publication IDs contributing to this row. Owner data-engineering. Classification internal.",
+        "mode": "REPEATED",
+        "name": "source_runs",
+        "type": "STRING"
+      }
+    ],
+    "sql": "01_daily_sales.sql",
+    "table": "daily_sales"
+  },
+  "marts.frequent_customers": {
+    "classification": "internal",
+    "clustering": [],
+    "dataset": "marts",
+    "grain": "one row per qualifying token at the logical run date",
+    "owner": "data-engineering",
+    "partition": null,
+    "pattern": "Logical view over atomically published tables",
+    "schema": [
+      {
+        "description": "Stable keyed pseudonym for the source customer ID. Owner data-engineering. Classification pseudonymous.",
+        "mode": "NULLABLE",
+        "name": "customer_token",
+        "type": "STRING"
+      },
+      {
+        "description": "Logical date used for relative mart windows. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "as_of_date",
+        "type": "DATE"
+      },
+      {
+        "description": "Number of qualifying orders. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "orders",
+        "type": "INTEGER"
+      },
+      {
+        "description": "Committed fact publication IDs contributing to this row. Owner data-engineering. Classification internal.",
+        "mode": "REPEATED",
+        "name": "source_runs",
+        "type": "STRING"
+      }
+    ],
+    "sql": "02_frequent_customers.sql",
+    "table": "frequent_customers"
+  },
+  "marts.marketing_audience": {
+    "classification": "internal",
+    "clustering": [],
+    "dataset": "marts",
+    "grain": "one row per currently consented customer token",
+    "owner": "data-engineering",
+    "partition": null,
+    "pattern": "Logical view over atomically published tables",
+    "schema": [
+      {
+        "description": "Stable keyed pseudonym for the source customer ID. Owner data-engineering. Classification pseudonymous.",
+        "mode": "NULLABLE",
+        "name": "customer_token",
+        "type": "STRING"
+      },
+      {
+        "description": "Customer region in the corresponding observation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "region",
+        "type": "STRING"
+      },
+      {
+        "description": "Customer segment in the corresponding observation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "segment",
+        "type": "STRING"
+      },
+      {
+        "description": "Optional loyalty tier, if provided by the source contract. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "loyalty_tier",
+        "type": "STRING"
+      },
+      {
+        "description": "UTC start of the current consented version. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "consent_effective_at",
+        "type": "TIMESTAMP"
+      },
+      {
+        "description": "Identifier of the committed source run that supplied the row. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "source_run_id",
+        "type": "STRING"
+      }
+    ],
+    "sql": "08_marketing_audience.sql",
+    "table": "marketing_audience"
+  },
+  "marts.operations": {
+    "classification": "internal",
+    "clustering": [],
+    "dataset": "marts",
+    "grain": "one row per UTC day, historical region and order status",
+    "owner": "data-engineering",
+    "partition": null,
+    "pattern": "Logical view over atomically published tables",
+    "schema": [
+      {
+        "description": "UTC date of order creation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "order_date",
+        "type": "DATE"
+      },
+      {
+        "description": "Customer region in the corresponding observation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "region",
+        "type": "STRING"
+      },
+      {
+        "description": "Most recent accepted order state. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "order_status",
+        "type": "STRING"
+      },
+      {
+        "description": "Order count at the operational status and region grain. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "order_count",
+        "type": "INTEGER"
+      },
+      {
+        "description": "USD order or sales revenue using same-day FX. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "revenue_usd",
+        "type": "NUMERIC"
+      },
+      {
+        "description": "Committed fact publication IDs contributing to this row. Owner data-engineering. Classification internal.",
+        "mode": "REPEATED",
+        "name": "source_runs",
+        "type": "STRING"
+      }
+    ],
+    "sql": "operations.sql",
+    "table": "operations"
+  },
+  "marts.reconciliation_exceptions": {
+    "classification": "internal",
+    "clustering": [],
+    "dataset": "marts",
+    "grain": "one row per order after the arrival grace period",
+    "owner": "data-engineering",
+    "partition": null,
+    "pattern": "Logical view over atomically published tables",
+    "schema": [
+      {
+        "description": "UTC date of order creation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "order_date",
+        "type": "DATE"
+      },
+      {
+        "description": "Natural order identifier from the source API. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "order_id",
+        "type": "STRING"
+      },
+      {
+        "description": "Stable keyed pseudonym for the source customer ID. Owner data-engineering. Classification pseudonymous.",
+        "mode": "NULLABLE",
+        "name": "customer_token",
+        "type": "STRING"
+      },
+      {
+        "description": "Source order amount in its original currency. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "order_total",
+        "type": "NUMERIC"
+      },
+      {
+        "description": "Sum of source-currency item lines for the order. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "item_total",
+        "type": "NUMERIC"
+      },
+      {
+        "description": "Three-letter currency code of the order or FX observation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "currency",
+        "type": "STRING"
+      },
+      {
+        "description": "Matched, mismatch, items pending, or order pending. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "reconciliation",
+        "type": "STRING"
+      },
+      {
+        "description": "Pipeline publication or audit operation identifier. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "run_id",
+        "type": "STRING"
+      }
+    ],
+    "sql": "05_reconciliation_exceptions.sql",
+    "table": "reconciliation_exceptions"
+  },
+  "marts.region_history": {
+    "classification": "internal",
+    "clustering": [],
+    "dataset": "marts",
+    "grain": "one row per UTC month and region",
+    "owner": "data-engineering",
+    "partition": null,
+    "pattern": "Logical view over atomically published tables",
+    "schema": [
+      {
+        "description": "First UTC date of the order month. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "order_month",
+        "type": "DATE"
+      },
+      {
+        "description": "Customer region in the corresponding observation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "region",
+        "type": "STRING"
+      },
+      {
+        "description": "Completed-order USD revenue grouped by region at order creation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "historical_revenue_usd",
+        "type": "NUMERIC"
+      },
+      {
+        "description": "Completed-order USD revenue grouped by current customer region. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "current_revenue_usd",
+        "type": "NUMERIC"
+      },
+      {
+        "description": "Committed fact publication IDs contributing to this row. Owner data-engineering. Classification internal.",
+        "mode": "REPEATED",
+        "name": "source_runs",
+        "type": "STRING"
+      },
+      {
+        "description": "Reference snapshot runs supplying current region. Owner data-engineering. Classification internal.",
+        "mode": "REPEATED",
+        "name": "current_customer_source_runs",
+        "type": "STRING"
+      }
+    ],
+    "sql": "06_region_history.sql",
+    "table": "region_history"
+  },
+  "marts.repeat_purchase": {
+    "classification": "internal",
+    "clustering": [],
+    "dataset": "marts",
+    "grain": "one row per anchor date and customer segment",
+    "owner": "data-engineering",
+    "partition": null,
+    "pattern": "Logical view over atomically published tables",
+    "schema": [
+      {
+        "description": "Inclusive UTC end of the trailing 30-day analysis window. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "anchor_date",
+        "type": "DATE"
+      },
+      {
+        "description": "Customer segment in the corresponding observation. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "segment",
+        "type": "STRING"
+      },
+      {
+        "description": "Distinct customers with at least one completed order in the window. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "purchasers",
+        "type": "INTEGER"
+      },
+      {
+        "description": "Distinct customers with at least two completed orders in the window. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "repeat_purchasers",
+        "type": "INTEGER"
+      },
+      {
+        "description": "Repeat purchasers divided by purchasers. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "repeat_rate",
+        "type": "FLOAT"
+      },
+      {
+        "description": "Committed fact publication IDs contributing to this row. Owner data-engineering. Classification internal.",
+        "mode": "REPEATED",
+        "name": "source_runs",
+        "type": "STRING"
+      },
+      {
+        "description": "Source snapshot runs supplying segment at the rolling-window anchor. Owner data-engineering. Classification internal.",
+        "mode": "REPEATED",
+        "name": "customer_source_runs",
+        "type": "STRING"
+      }
+    ],
+    "sql": "07_repeat_purchase.sql",
+    "table": "repeat_purchase"
+  },
+  "marts.top_products": {
+    "classification": "internal",
+    "clustering": [],
+    "dataset": "marts",
+    "grain": "one row per ranked product and month",
+    "owner": "data-engineering",
+    "partition": null,
+    "pattern": "Logical view over atomically published tables",
+    "schema": [
+      {
+        "description": "First UTC date of the order month. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "order_month",
+        "type": "DATE"
+      },
+      {
+        "description": "Natural catalog product identifier. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "product_id",
+        "type": "STRING"
+      },
+      {
+        "description": "USD order or sales revenue using same-day FX. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "revenue_usd",
+        "type": "NUMERIC"
+      },
+      {
+        "description": "Committed fact publication IDs contributing to this row. Owner data-engineering. Classification internal.",
+        "mode": "REPEATED",
+        "name": "source_runs",
+        "type": "STRING"
+      },
+      {
+        "description": "Dense rank of monthly product revenue, with ties sharing a rank. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "revenue_rank",
+        "type": "INTEGER"
+      }
+    ],
+    "sql": "04_top_products.sql",
+    "table": "top_products"
+  },
+  "ops.deletion_evidence": {
+    "classification": "internal",
+    "clustering": [
+      "request_ref"
+    ],
+    "dataset": "ops",
+    "grain": "one row per request and active layer",
+    "owner": "data-engineering",
+    "partition": "checked_at",
+    "pattern": "Append",
+    "schema": [
+      {
+        "description": "Random deletion request evidence identifier. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "request_ref",
+        "type": "STRING"
+      },
+      {
+        "description": "Storage layer inspected or modified by the deletion. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "layer",
+        "type": "STRING"
+      },
+      {
+        "description": "UTC time when the data quality check ran. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "checked_at",
+        "type": "TIMESTAMP"
+      },
+      {
+        "description": "Number of matching rows removed or artifacts rewritten. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "removed",
+        "type": "INTEGER"
+      },
+      {
+        "description": "Whether an active-store verification completed. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "verified",
+        "type": "BOOLEAN"
+      }
+    ],
+    "table": "deletion_evidence"
+  },
+  "ops.dq_results": {
+    "classification": "internal",
+    "clustering": [
+      "run_id",
+      "check_name"
+    ],
+    "dataset": "ops",
+    "grain": "one row per run and quality rule observation",
+    "owner": "data-engineering",
+    "partition": "checked_at",
+    "pattern": "Append",
+    "schema": [
+      {
+        "description": "Pipeline publication or audit operation identifier. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "run_id",
+        "type": "STRING"
+      },
+      {
+        "description": "UTC time when the data quality check ran. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "checked_at",
+        "type": "TIMESTAMP"
+      },
+      {
+        "description": "Versioned quality rule name. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "check_name",
+        "type": "STRING"
+      },
+      {
+        "description": "Publication impact of the quality rule. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "severity",
+        "type": "STRING"
+      },
+      {
+        "description": "Pass or failure result for the quality rule. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "result",
+        "type": "STRING"
+      },
+      {
+        "description": "Observed count of exceptions for the rule. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "observed",
+        "type": "INTEGER"
+      }
+    ],
+    "table": "dq_results"
+  },
+  "ops.ingest_commits": {
+    "classification": "internal",
+    "clustering": [
+      "input_key"
+    ],
+    "dataset": "ops",
+    "grain": "one row per source commit version",
+    "owner": "data-engineering",
+    "partition": "committed_at",
+    "pattern": "Insert-only MERGE",
+    "schema": [
+      {
+        "description": "Version-sensitive source manifest identifier. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "input_key",
+        "type": "STRING"
+      },
+      {
+        "description": "Pipeline publication or audit operation identifier. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "run_id",
+        "type": "STRING"
+      },
+      {
+        "description": "UTC timestamp when the input was published. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "committed_at",
+        "type": "TIMESTAMP"
+      }
+    ],
+    "table": "ingest_commits"
+  },
+  "ops.partition_status": {
+    "classification": "internal",
+    "clustering": [
+      "dataset"
+    ],
+    "dataset": "ops",
+    "grain": "one row per dataset and business date",
+    "owner": "data-engineering",
+    "partition": "business_date",
+    "pattern": "MERGE",
+    "schema": [
+      {
+        "description": "Consumer-facing data product name. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "dataset",
+        "type": "STRING"
+      },
+      {
+        "description": "UTC partition date represented by this row. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "business_date",
+        "type": "DATE"
+      },
+      {
+        "description": "Publication state for this business date. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "status",
+        "type": "STRING"
+      },
+      {
+        "description": "UTC timestamp of the last committed refresh. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "last_refresh",
+        "type": "TIMESTAMP"
+      },
+      {
+        "description": "Number of distinct operational orders in the partition. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "row_count",
+        "type": "INTEGER"
+      },
+      {
+        "description": "Most recent data quality evaluation for the partition. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "dq_result",
+        "type": "STRING"
+      },
+      {
+        "description": "Pipeline publication or audit operation identifier. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "run_id",
+        "type": "STRING"
+      },
+      {
+        "description": "Latest committed window end represented by the partition. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "source_end",
+        "type": "TIMESTAMP"
+      },
+      {
+        "description": "Fingerprint of partition input readiness and cutoff state. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "signature",
+        "type": "STRING"
+      }
+    ],
+    "table": "partition_status"
+  },
+  "ops.pipeline_runs": {
+    "classification": "internal",
+    "clustering": [
+      "run_id"
+    ],
+    "dataset": "ops",
+    "grain": "one row per publication",
+    "owner": "data-engineering",
+    "partition": "published_at",
+    "pattern": "Insert-only MERGE",
+    "schema": [
+      {
+        "description": "Pipeline publication or audit operation identifier. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "run_id",
+        "type": "STRING"
+      },
+      {
+        "description": "UTC time associated with the published batch. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "published_at",
+        "type": "TIMESTAMP"
+      },
+      {
+        "description": "Source manifests incorporated into this publication. Owner data-engineering. Classification internal.",
+        "mode": "REPEATED",
+        "name": "input_keys",
+        "type": "STRING"
+      },
+      {
+        "description": "UTC business dates rebuilt in the publication. Owner data-engineering. Classification internal.",
+        "mode": "REPEATED",
+        "name": "affected_dates",
+        "type": "DATE"
+      },
+      {
+        "description": "Total input records observed by Spark. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "rows",
+        "type": "INTEGER"
+      },
+      {
+        "description": "Input records quarantined by Spark. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "quarantined",
+        "type": "INTEGER"
+      }
+    ],
+    "table": "pipeline_runs"
+  },
+  "vault.lookup_audit": {
+    "classification": "restricted",
+    "clustering": [
+      "customer_token"
+    ],
+    "dataset": "vault",
+    "grain": "one audited event per lookup",
+    "owner": "data-engineering",
+    "partition": "occurred_at",
+    "pattern": "Append",
+    "schema": [
+      {
+        "description": "Pipeline publication or audit operation identifier. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "run_id",
+        "type": "STRING"
+      },
+      {
+        "description": "Verified authenticated support principal. Owner data-engineering. Classification restricted.",
+        "mode": "NULLABLE",
+        "name": "actor",
+        "type": "STRING"
+      },
+      {
+        "description": "Stable keyed pseudonym for the source customer ID. Owner data-engineering. Classification pseudonymous.",
+        "mode": "NULLABLE",
+        "name": "customer_token",
+        "type": "STRING"
+      },
+      {
+        "description": "UTC timestamp of the customer lookup. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "occurred_at",
+        "type": "TIMESTAMP"
+      },
+      {
+        "description": "Outcome category used for the privacy audit. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "reason",
+        "type": "STRING"
+      }
+    ],
+    "table": "lookup_audit"
+  },
+  "vault.people": {
+    "classification": "restricted",
+    "clustering": [
+      "customer_token"
+    ],
+    "dataset": "vault",
+    "grain": "one current row per customer",
+    "owner": "data-engineering",
+    "partition": null,
+    "pattern": "Incremental MERGE",
+    "schema": [
+      {
+        "description": "Stable keyed pseudonym for the source customer ID. Owner data-engineering. Classification pseudonymous.",
+        "mode": "NULLABLE",
+        "name": "customer_token",
+        "type": "STRING"
+      },
+      {
+        "description": "Support-facing source customer identifier. Owner data-engineering. Classification restricted.",
+        "mode": "NULLABLE",
+        "name": "customer_id",
+        "type": "STRING"
+      },
+      {
+        "description": "Synthetic customer contact name. Owner data-engineering. Classification restricted.",
+        "mode": "NULLABLE",
+        "name": "name",
+        "type": "STRING"
+      },
+      {
+        "description": "Synthetic customer email address. Owner data-engineering. Classification restricted.",
+        "mode": "NULLABLE",
+        "name": "email",
+        "type": "STRING"
+      },
+      {
+        "description": "Synthetic customer telephone number. Owner data-engineering. Classification restricted.",
+        "mode": "NULLABLE",
+        "name": "phone",
+        "type": "STRING"
+      },
+      {
+        "description": "Synthetic customer street address. Owner data-engineering. Classification restricted.",
+        "mode": "NULLABLE",
+        "name": "address",
+        "type": "STRING"
+      },
+      {
+        "description": "UTC event time when the source attributes took effect. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "effective_at",
+        "type": "TIMESTAMP"
+      },
+      {
+        "description": "Identifier of the committed source run that supplied the row. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "source_run_id",
+        "type": "STRING"
+      },
+      {
+        "description": "Source snapshot revision used to order corrections. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "source_revision",
+        "type": "INTEGER"
+      },
+      {
+        "description": "Stable digest of normalized attributes used to break equal-version CDC ties. Owner data-engineering. Classification internal.",
+        "mode": "NULLABLE",
+        "name": "record_hash",
+        "type": "STRING"
+      }
+    ],
+    "table": "people"
+  }
+}
