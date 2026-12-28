@@ -101,4 +101,6 @@ terraform -chdir=infra/platform init -input=false
 terraform -chdir=infra/platform validate
 terraform -chdir=infra/platform apply -input=false -auto-approve \
   -var-file="$repo/.deploy/platform.auto.tfvars.json"
+python3 scripts/view_governance.py "$PROJECT_ID" > .deploy/view-governance.sql
+bq --project_id="$PROJECT_ID" --location="$region" query --use_legacy_sql=false < .deploy/view-governance.sql
 terraform -chdir=infra/platform output

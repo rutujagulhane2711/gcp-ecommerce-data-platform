@@ -61,7 +61,7 @@ locals {
       staging = { DATA_EDITOR = ["warehouse", "privacy"] }
       curated = { DATA_VIEWER = ["spark"], DATA_EDITOR = ["warehouse", "privacy"] }
       marts   = { DATA_VIEWER = ["warehouse"] }
-      vault   = { DATA_EDITOR = ["warehouse", "pii-lookup", "privacy"] }
+      vault   = { DATA_EDITOR = ["warehouse", "privacy"] }
       ops     = { DATA_VIEWER = ["status-api"], DATA_EDITOR = ["warehouse", "privacy"] }
       } : [
       for role, identities in bindings : [
@@ -232,4 +232,20 @@ resource "google_project_iam_audit_config" "bigquery" {
   service = "bigquery.googleapis.com"
   audit_log_config { log_type = "DATA_READ" }
   audit_log_config { log_type = "DATA_WRITE" }
+}
+
+resource "google_bigquery_table_iam_member" "lookup_contacts" {
+  project    = var.project_id
+  dataset_id = google_bigquery_dataset.datasets["vault"].dataset_id
+  table_id   = google_bigquery_table.managed["vault.people"].table_id
+  role       = "roles/bigquery.dataViewer"
+  member     = google_service_account.runtime["pii-lookup"].member
+}
+
+resource "google_bigquery_table_iam_member" "lookup_audit" {
+  project    = var.project_id
+  dataset_id = google_bigquery_dataset.datasets["vault"].dataset_id
+  table_id   = google_bigquery_table.managed["vault.lookup_audit"].table_id
+  role       = "roles/bigquery.dataEditor"
+  member     = google_service_account.runtime["pii-lookup"].member
 }

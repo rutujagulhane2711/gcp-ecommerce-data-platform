@@ -71,9 +71,11 @@ def erase(customer_id, project, run_id):
     # Set a keyed tombstone before erasing storage. The generator, Spark and API apply it.
     gates.collection("privacy_tombstones").document(token).set({"request_ref": run_id})
     args = [scalar("customer_id", "STRING", customer_id), scalar("token", "STRING", token)]
-    orders = {row.order_id for row in send_query(bq, f"""
-        SELECT order_id FROM `{project}.curated.orders` WHERE customer_token=@token
-    """, args)}
+    current = list(send_query(bq, f"""
+        SELECT order_id, order_date FROM `{project}.curated.orders` WHERE customer_token=@token
+    """, args))
+    orders = {row.order_id for row in current}
+    affected_dates = sorted({row.order_date for row in current})
     source = gcs.bucket(os.environ["SOURCE_BUCKET"])
     raw = gcs.bucket(os.environ["RAW_BUCKET"])
     processed = gcs.bucket(os.environ["PROCESSED_BUCKET"])
@@ -167,6 +169,12 @@ def erase(customer_id, project, run_id):
             if remaining:
                 raise RuntimeError(f"Erasure verification failed for {dataset}.{table.table_id}")
             modified[dataset] += before
+    if affected_dates:
+        send_query(bq, f"""UPDATE `{project}.ops.partition_status` s
+            SET row_count = (SELECT COUNT(*) FROM `{project}.curated.fact_orders` f
+                             WHERE f.order_date=s.business_date AND f.order_status IS NOT NULL),
+                last_refresh = CURRENT_TIMESTAMP()
+            WHERE s.business_date IN UNNEST(@dates)""", [array("dates", "DATE", affected_dates)])
     # Marts are authorized views. All underlying customer/order matches must already be zero.
     for layer, removed in modified.items():
         send_query(bq, f"""INSERT INTO `{project}.ops.deletion_evidence`

@@ -1,0 +1,25 @@
+Local verification on 2026-12-28
+
+........................                                                 [100%]
+24 passed in 26.87s
+
+Local full HTTP application and extractor rehearsal
+local Flask-to-extractor trial
+interrupted pages=50 visible window commits=0 exit=137
+rerun pages=75 rows=37500 distinct_orders=37500 sha256=627df899f5da65849c433eb50c75781210c9d860f420636e524f8bc6102addab
+clean pages=75 rows=37500 distinct_orders=37500 sha256=627df899f5da65849c433eb50c75781210c9d860f420636e524f8bc6102addab
+
+Airflow 2.10.5 with Google provider 12.0.0
+commerce_backfill 2 None
+commerce_catalog_weekly 1 5 2 * * SUN
+commerce_files_daily 1 5 2 * * *
+commerce_freshness 2 */15 * * * *
+commerce_orders_hourly 2 0 * * * *
+commerce_publish 5 Dataset or */15 * * * *
+DAG imports passed; Dataproc batch fields accepted by the installed client.
+
+Terraform 1.12.2
+Formatting check and HCL parsing passed for both stacks.
+Google provider initialization succeeded for both stacks.
+Provider validation could not bind its local Unix socket in this workspace.
+No GCP queries, billing, IAM checks or cloud deployment were performed.

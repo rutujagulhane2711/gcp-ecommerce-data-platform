@@ -178,3 +178,10 @@ resource "google_cloud_scheduler_job" "files" {
   }
   depends_on = [google_cloud_run_v2_job_iam_member.scheduler_job]
 }
+
+# Airflow's provider polls LROs and fetches the executed job after it completes.
+resource "google_project_iam_member" "airflow_run_poll" {
+  project = var.project_id
+  role    = "roles/run.viewer"
+  member  = google_service_account.runtime["airflow"].member
+}
