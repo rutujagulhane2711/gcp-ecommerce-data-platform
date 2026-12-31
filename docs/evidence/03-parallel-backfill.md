@@ -19,9 +19,25 @@ The Cloud Run history seed `file-generator-xclv9` succeeded. Airflow run `backfi
 | 12 | 06:47:58.267481 | 06:48:59.854992 | success |
 | 13 | 06:47:59.515527 | 06:48:59.429590 | success |
 
-The first four tasks started within a quarter of a second. The mapped tasks took about 5 minutes and 14 seconds from first start to last end. Airflow then unpaused `commerce_publish` and accepted manual run `publish14-2026-11-02` at 06:49:40 UTC. A dataset-triggered run can claim the same ready sources first. Use the committed `run_id` in BigQuery to identify the actual writer.
+The first four tasks started within a quarter of a second. The mapped tasks took about 5 minutes and 14 seconds from first start to last end.
 
-## Capture the publication result
+## Publication result
+
+The scheduled `commerce_publish` run `scheduled__2026-12-31T06:45:00+00:00` ran from 06:49:25 to 07:02:28 UTC and succeeded. Its correlation ID `rf0a6f53b62fd524e8db2` matches the BigQuery publication ID on every date. The manual run `publish14-2026-11-02` started at 07:02:29 UTC after the scheduled run ended and finished at 07:02:48 UTC.
+
+| Check | Observed |
+| --- | ---: |
+| Published UTC dates | 14 |
+| Order rows per date | 16,667 |
+| Distinct order IDs per date | 16,667 |
+| Total distinct orders across the date range | 233,338 |
+| Daily sales rows per date | 4 |
+| Total daily sales rows | 56 |
+| Dates marked PROVISIONAL | 14 |
+
+The [BigQuery output](03-parallel-backfill-bigquery.txt) records every date and its writer. The dataset status remains provisional pending the finance readiness checks. The independent daily comparison and API limit evidence remain open.
+
+## Reproduce the publication check
 
 ```bash
 ./scripts/airflow.sh dags list-runs -d commerce_publish

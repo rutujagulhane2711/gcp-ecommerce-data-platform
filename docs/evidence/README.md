@@ -8,7 +8,7 @@ The [one-day GCP verification](00-gcp-one-day.md) records the working Cloud Run,
 | --- | --- | --- |
 | 1. Interrupted extraction | Local 75-page test, matching recovered and clean digests | Failed execution, absent commit marker and recovered GCP digest |
 | 2. API throttling and failures | Local retry and sliding rate-limit tests | Full chaos window, observed rates and delivery of an alert if the run fails |
-| 3. Parallel backfill | [14 of 14 mapped windows succeeded](03-parallel-backfill.md), with four starting in parallel | BigQuery publication and parity with daily runs, observed rate and serialized writes |
+| 3. Parallel backfill | [All 14 mapped windows succeeded and BigQuery published 233,338 distinct orders](03-parallel-backfill.md). Airflow ran the scheduled and manual publishers in sequence. | Compare with independent daily runs and capture the API rate evidence |
 | 4. Old order refund | Replay command | Before and after fact, mart and status results |
 | 5. Late and corrected files | Status and correction procedures | Provisional and final receipts for D and a refreshed D-4 |
 | 6. Inferred members | Synthetic unknown-key fixture commands | Customer and product inferred rows and subsequent resolution |
@@ -37,6 +37,8 @@ The [one-day GCP verification](00-gcp-one-day.md) records the working Cloud Run,
 ## Commands for the live rehearsal
 
 Use the shell `job` helper from the README, with `REGION` and `PROJECT_ID` set. Choose an isolated date outside the history for scenario 1 and avoid conflicting test runs for destructive scenarios. Files use increasing revisions and immutable arrival markers.
+
+For scenario 1, run [`scripts/rehearse-pagination.sh`](../../scripts/rehearse-pagination.sh) to seed the fixture, require failure at page 50, verify the absent marker and compare two complete attempts. It restores the previous Orders API chaos setting on exit. Set `DEMO_DAY` to a different unused UTC day outside the seed when repeating the rehearsal.
 
 ```bash
 export DEMO_START=2026-09-01T00:00:00Z

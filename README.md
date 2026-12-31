@@ -4,7 +4,7 @@ Data Engineer L3 take-home assessment. All operational records and contact detai
 
 ## Deployment status
 
-The GCP deployment and one-day source-to-mart verification succeeded on December 31, 2026 UTC. BigQuery returned **16,667 order rows, 16,667 distinct orders and four daily sales rows** for November 1. Spark quarantined 19 malformed item rows and Airflow deleted the temporary cluster. The full source-history seed succeeded. Airflow completed **all 14 parallel extraction windows** for November 2–15 and queued the follow-up publication. [One-day verification](docs/evidence/00-gcp-one-day.md) · [Backfill evidence](docs/evidence/03-parallel-backfill.md) · [Section 9 evidence tracker](docs/evidence/README.md)
+The GCP deployment and one-day source-to-mart verification succeeded on December 31, 2026 UTC. BigQuery returned **16,667 distinct orders and four daily sales rows** for November 1. Spark quarantined 19 malformed item rows and Airflow deleted the temporary cluster. A separate parallel backfill finished all 14 extraction windows and published **233,338 distinct orders and 56 daily sales rows** for November 2–15. All 14 dates were marked provisional. [One-day verification](docs/evidence/00-gcp-one-day.md) · [Backfill evidence](docs/evidence/03-parallel-backfill.md) · [Section 9 evidence tracker](docs/evidence/README.md)
 
 ## Architecture
 
