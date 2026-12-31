@@ -4,7 +4,7 @@ Data Engineer L3 take-home assessment. All operational records and contact detai
 
 ## Deployment status
 
-Local validation and fault tests are recorded in [docs/evidence](docs/evidence). This repository has no live GCP run receipt yet. Cloud deployment, IAM checks, notification delivery, the measured redeploy time, actual spend, and all Section 9 live evidence must be recorded in your personal project before submission.
+The GCP deployment and one-day source-to-mart verification succeeded on December 31, 2026 UTC. BigQuery returned **16,667 order rows, 16,667 distinct orders and four daily sales rows** for November 1. Spark quarantined 19 malformed item rows and Airflow deleted the temporary cluster. The full source-history seed succeeded. Airflow completed **all 14 parallel extraction windows** for November 2–15 and queued the follow-up publication. [One-day verification](docs/evidence/00-gcp-one-day.md) · [Backfill evidence](docs/evidence/03-parallel-backfill.md) · [Section 9 evidence tracker](docs/evidence/README.md)
 
 ## Architecture
 
@@ -15,7 +15,7 @@ flowchart TB
   ING["Python extractor job"]
   RAW["GCS raw, landing and commit markers"]
   AF["Airflow readiness and writer lease"]
-  SP["PySpark on Dataproc Serverless"]
+  SP["PySpark on ephemeral Dataproc"]
   PQ["GCS processed Parquet and quarantine"]
   BQ["BigQuery staging and curated"]
   MART["BigQuery authorized marts"]
@@ -32,7 +32,7 @@ flowchart TB
   BQ --> OPS
 ```
 
-A scheduled source writes its data object, then its checksum and row-count marker. The extractor writes raw response bytes and Spark-readable rows to a per-attempt path. Only an atomic window commit marker makes a successful attempt eligible. Airflow selects ready versions, Spark validates and enriches them, and BigQuery commits tables and partition status together.
+A scheduled source writes its data object, then its checksum and row-count marker. The extractor writes raw response bytes and Spark-readable rows to a per-attempt path. Only an atomic window commit marker makes a successful attempt eligible. Airflow selects ready versions, Spark validates and enriches them on a short-lived Dataproc cluster, and BigQuery commits tables and partition status together. The deployed Free Trial project reported 10 available vCPUs and rejected the 12-vCPU Serverless batch. A 4-vCPU cluster fits that quota.
 
 ## 1. Create the personal project
 
@@ -58,13 +58,13 @@ gcloud config set project "$PROJECT_ID"
 time ./scripts/deploy.sh
 ```
 
-The bootstrap Terraform stack creates the project-scoped budget before enabling runtime APIs and creating the registry, build identity and secret containers. The script puts initial secret material directly into Secret Manager. Cloud Build publishes two images. Platform Terraform then creates the jobs, services, buckets, BigQuery datasets and tables, networking, monitoring and Airflow VM. Terraform state and deployment settings stay under the checkout and are ignored by Git.
+The bootstrap Terraform stack creates the project-scoped budget before enabling runtime APIs and creating the registry, build identity and secret containers. The script puts initial secret material directly into Secret Manager and Terraform grants the active deployer Service Account User on the dedicated build account. Cloud Build publishes two images. Platform Terraform then creates the jobs, services, buckets, BigQuery datasets and tables, networking, monitoring and Airflow VM. Terraform state and deployment settings stay under the checkout and are ignored by Git.
 
 The budget alerts at 50%, 90% and 100%. Check the alert email channel in Monitoring and follow any verification prompt. Use the live Billing report to track spend. Initial deployment can include image building and VM startup. For the existing-image redeploy, preserve the Terraform state and set `IMAGE_TAG` to the existing Artifact Registry tag before running `time env SKIP_BUILD=1 ./scripts/deploy.sh`. Time it in the personal project. The live requirement is a running project or a measured redeploy under 20 minutes.
 
 ## 3. Bring up Airflow and seed the source
 
-Use the SSH tunnel printed by Terraform and open `http://127.0.0.1:8080`. Sign in as `admin` using the `airflow-admin-password` secret version from your own terminal. In Cloud Shell, prefer the CLI helper below because the Airflow UI and tunnel are loopback-only. Check readiness with `./scripts/airflow.sh dags list` and `./scripts/airflow.sh dags list-import-errors`.
+Use the SSH tunnel printed by Terraform and open `http://127.0.0.1:8080`. Sign in as `admin` using the `airflow-admin-password` secret version from your own terminal. In Cloud Shell, prefer the CLI helper below because the Airflow UI and tunnel are loopback-only. Check readiness with `./scripts/airflow.sh dags list` and `./scripts/airflow.sh dags list-import-errors`. The startup script gives Docker a temporary writable configuration directory on Container-Optimized OS and removes it on exit.
 
 ```bash
 export REGION="${REGION:-us-central1}"
@@ -100,7 +100,7 @@ A raw replay uses retained inputs for the requested range and following update w
 
 ## 5. Verify and submit
 
-1. Confirm SLOs and DQ using the status endpoint, Cloud Monitoring and BigQuery ops tables. In Finance use the UTC business date and inspect the provisional/final status plus any pending items, mismatch or missing FX.
+1. Keep the verified deployment available for the live session. Resume the source schedules when historical validation is complete. Confirm SLOs and DQ using the status endpoint, Cloud Monitoring and BigQuery ops tables. In Finance use the UTC business date and inspect the provisional/final status plus any pending items, mismatch or missing FX.
 2. Run all 12 fault scenarios using the commands and queries in [the scenario worksheet](docs/evidence/README.md). Retain sanitized logs and query results with a UTC timestamp, a run ID and the expected versus actual outcome.
 3. In Billing Reports choose only this project and the assessment date range. Record the currency, date range, cost before credits, credits and net spend below. If billing is still settling, record when it was checked and revisit before the live session.
 4. Review the working tree and evidence before publishing. Commit the project history, analysis PDF and sanitized evidence. Then create a public repository through GitHub or your chosen Git host and push `main`. Send the public URL to the reviewers.
@@ -126,7 +126,7 @@ For teardown, first save evidence and the billing report. Run `./scripts/teardow
 
 ## Table catalogue
 
-Physical tables below are provisioned by Terraform. Stage tables have the corresponding output schema and a 24-hour expiry. Restricted PII staging tables sit in the vault dataset. See [column definitions](sql/catalog.json).
+Terraform provisions the persistent physical tables. See [column definitions](sql/catalog.json).
 
 | Table or view | Grain | Partition | Cluster | Load |
 | --- | --- | --- | --- | --- |
@@ -149,6 +149,7 @@ Physical tables below are provisioned by Terraform. Stage tables have the corres
 | `marts.region_history` | one row per UTC month and region | — | — | Logical view over atomically published tables |
 | `marts.repeat_purchase` | one row per anchor date and customer segment | — | — | Logical view over atomically published tables |
 | `marts.top_products` | one row per ranked product and month | — | — | Logical view over atomically published tables |
+| `staging.<table>_<run_id>` | same as the corresponding curated table | — | — | Per-run Parquet load with `WRITE_TRUNCATE` and 24-hour expiry |
 | `ops.deletion_evidence` | one row per request and active layer | checked_at | request_ref | Append |
 | `ops.dq_results` | one row per run and quality rule observation | checked_at | run_id, check_name | Append |
 | `ops.ingest_commits` | one row per source commit version | committed_at | input_key | Insert-only MERGE |
@@ -156,12 +157,13 @@ Physical tables below are provisioned by Terraform. Stage tables have the corres
 | `ops.pipeline_runs` | one row per publication | published_at | run_id | Insert-only MERGE |
 | `vault.lookup_audit` | one audited event per lookup | occurred_at | customer_token | Append |
 | `vault.people` | one current row per customer | — | customer_token | Incremental MERGE |
+| `vault.people_<run_id>` | one current contact row per customer in the run | — | — | Restricted per-run Parquet load with `WRITE_TRUNCATE` and 24-hour expiry |
 
 ## Assumptions, trade-offs and limitations
 
 - Daily items, FX and customer files for day D are due the following day at 02:00 UTC. A short finance grace policy keeps the same numbers visible as provisional while files arrive. One enabled source seed represents a single commerce client and a UTC calendar.
 - The source uses deterministic synthetic IDs, including a 5% marketplace order key. The API cursor pins GCS object generations. Firestore coordinates an application-wide five-request sliding window and shared client pacing. The candidate design favors inexpensive sample traffic over large indexed API scans.
-- Self-hosted Airflow on one VM provides the Scheduler, Triggerer, UI and Postgres with a small fixed cost. Dataproc Serverless, Cloud Run and Artifact Registry decouple runtime compute from Airflow. A single Airflow VM is a single point of failure, and each run pays Spark startup latency.
+- Self-hosted Airflow on one VM provides the Scheduler, Triggerer, UI and Postgres with a small fixed cost. Airflow provisions one 4-vCPU Dataproc node per publish run and deletes it after Spark. A one-hour TTL also bounds cluster lifetime. A single Airflow VM is a single point of failure, and each run pays Spark startup latency.
 - Snapshot-driven inferred backfill is an explicit business choice. A first known region is applied to prior inferred orders. Consent becomes eligible only when included in a current known snapshot.
 - Raw contact files have a three-day lifecycle and temporary vault output a one-day lifecycle. BigQuery keeps tokenized customer observations for history. A full rebuild after raw PII expires needs that tokenized history or a separately governed source re-export. BigQuery time travel and fail-safe retain provider-managed historical copies temporarily.
 - The sample warehouse serializes writes across dates. Privacy erasure requires scheduler pause and a drain before it scans GCS and BigQuery. The current key-rotation runbook requires a migration and cutover.
@@ -171,6 +173,6 @@ Physical tables below are provisioned by Terraform. Stage tables have the corres
 
 | Project/date range | Currency | Before credits | Credits | Net | Checked at |
 | --- | --- | --- | --- | --- | --- |
-| Pending first personal-project run | Pending | Pending | Pending | Pending | Pending |
+| Assessment project and usage dates | Pending Billing Reports export | Pending | Pending | Pending | Pending |
 
-[Runbook](docs/runbook.md) · [Scenario evidence](docs/evidence/README.md) · [OpenAPI](services/orders.openapi.yaml) · [Source contracts](contracts/)
+[Assessment analysis](docs/Assessment_Analysis.pdf) · [Runbook](docs/runbook.md) · [Scenario evidence](docs/evidence/README.md) · [OpenAPI](services/orders.openapi.yaml) · [Source contracts](contracts/)

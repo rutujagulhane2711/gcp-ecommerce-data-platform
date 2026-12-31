@@ -1,6 +1,23 @@
 # Section 9 scenario worksheet
 
-The local test log covers selected behaviors. All 12 GCP receipts are pending a run in the personal project. Save each result as `01-...txt` through `12-...txt` or a clearly named screenshot. Keep personal account data, tokens, Terraform state and raw contact payloads out of the public repository. Include the UTC timestamp, logical window or business date, run ID, expected result, and observed result.
+The [one-day GCP verification](00-gcp-one-day.md) records the working Cloud Run, Airflow, Dataproc and BigQuery path. Keep each Section 9 receipt as `01-...txt` through `12-...txt` or a clearly named screenshot. Include the UTC timestamp, interval, run ID, expected result and observed result. Keep the public evidence limited to redacted logs and synthetic, non-contact data.
+
+## Status at the one-day verification
+
+| Scenario | Evidence available | Evidence to capture in GCP |
+| --- | --- | --- |
+| 1. Interrupted extraction | Local 75-page test, matching recovered and clean digests | Failed execution, absent commit marker and recovered GCP digest |
+| 2. API throttling and failures | Local retry and sliding rate-limit tests | Full chaos window, observed rates and delivery of an alert if the run fails |
+| 3. Parallel backfill | [14 of 14 mapped windows succeeded](03-parallel-backfill.md), with four starting in parallel | BigQuery publication and parity with daily runs, observed rate and serialized writes |
+| 4. Old order refund | Replay command | Before and after fact, mart and status results |
+| 5. Late and corrected files | Status and correction procedures | Provisional and final receipts for D and a refreshed D-4 |
+| 6. Inferred members | Synthetic unknown-key fixture commands | Customer and product inferred rows and subsequent resolution |
+| 7. Region change | Local Spark point-in-time test | Historical and current region results from the live mart |
+| 8. Malformed rows | GCP smoke run quarantined 19 of 33,334 item records and published | 5% rejection, stable prior publish ID and delivered alert |
+| 9. Schema drift | Local optional-field and removed-column tests | Live additive flow and precise breaking-change rejection |
+| 10. Duplicate run | Writer lease and exact-window lock | Two live triggers, writer ownership and uniqueness result |
+| 11. Analyst and support access | IAM and audited lookup configuration | Live mart success, vault denial, support call and audit record |
+| 12. Deletion | Erasure procedure and a local CSV filter test | Active-layer verification and replay with the customer still absent |
 
 | # | Trigger | Record this result |
 | --- | --- | --- |
