@@ -4,10 +4,12 @@ The [one-day GCP verification](00-gcp-one-day.md) records the working Cloud Run,
 
 ## Evidence status
 
+Last recorded update: 2026-12-31. The table reflects saved evidence, not current resource status.
+
 | Scenario | Evidence available | Evidence to capture in GCP |
 | --- | --- | --- |
 | 1. Interrupted extraction | [Passed in GCP](01-interrupted-extraction.md). Page 50 interruption left no commit. Recovery and clean runs matched exactly at 37,500 distinct orders. | Complete |
-| 2. API throttling and failures | Local retry and sliding rate-limit tests | Full chaos window, observed rates and delivery of an alert if the run fails |
+| 2. API throttling and failures | [Two successful GCP runs; 130 API requests, 40 simulated 429s and six simulated 5xx responses](02-api-chaos-recovery.md) | Sustained workload, exact global admission-rate evidence and alert delivery if a run fails |
 | 3. Parallel backfill | [All 14 mapped windows succeeded and BigQuery published 233,338 distinct orders](03-parallel-backfill.md). Airflow ran the scheduled and manual publishers in sequence. | Compare with independent daily runs and capture the API rate evidence |
 | 4. Old order refund | Replay command | Before and after fact, mart and status results |
 | 5. Late and corrected files | Status and correction procedures | Provisional and final receipts for D and a refreshed D-4 |
