@@ -2,11 +2,11 @@
 
 The [one-day GCP verification](00-gcp-one-day.md) records the working Cloud Run, Airflow, Dataproc and BigQuery path. Keep each Section 9 receipt as `01-...txt` through `12-...txt` or a clearly named screenshot. Include the UTC timestamp, interval, run ID, expected result and observed result. Keep the public evidence limited to redacted logs and synthetic, non-contact data.
 
-## Status at the one-day verification
+## Evidence status
 
 | Scenario | Evidence available | Evidence to capture in GCP |
 | --- | --- | --- |
-| 1. Interrupted extraction | [GCP job stopped after 50 pages without a manifest or commit marker](01-interrupted-extraction.md). Recovery and clean executions both finished. | Compare the saved attempts by key and digest |
+| 1. Interrupted extraction | [Passed in GCP](01-interrupted-extraction.md). Page 50 interruption left no commit. Recovery and clean runs matched exactly at 37,500 distinct orders. | Complete |
 | 2. API throttling and failures | Local retry and sliding rate-limit tests | Full chaos window, observed rates and delivery of an alert if the run fails |
 | 3. Parallel backfill | [All 14 mapped windows succeeded and BigQuery published 233,338 distinct orders](03-parallel-backfill.md). Airflow ran the scheduled and manual publishers in sequence. | Compare with independent daily runs and capture the API rate evidence |
 | 4. Old order refund | Replay command | Before and after fact, mart and status results |
