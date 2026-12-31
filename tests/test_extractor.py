@@ -1,11 +1,11 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime
 
 import pytest
 import requests
 
 from services.common import LocalStore, json_bytes
-from services.extractor import OrdersClient, extract, logical_windows
+from services.extractor import OrdersClient, extract, logical_windows, retry_after
 from services.orders import HardLimit
 
 
@@ -95,3 +95,12 @@ def test_hard_limit_is_a_sliding_second():
     assert not limiter("token")
     clock[0] = 1.01
     assert limiter("token")
+
+
+def test_retry_after_http_date():
+    now = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    future = format_datetime(now + timedelta(seconds=15), usegmt=True)
+    past = format_datetime(now - timedelta(seconds=15), usegmt=True)
+    assert retry_after(future, lambda: now) == 15
+    assert retry_after(past, lambda: now) == 0
+    assert retry_after("invalid", lambda: now) == 0

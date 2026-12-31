@@ -1,25 +1,33 @@
-Local verification on 2026-12-28
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0 -- /home/dharmanath35/commerce-test-env/bin/python
+cachedir: .pytest_cache
+rootdir: /home/dharmanath35/commerce-submission
+collecting ... collected 25 items
 
-........................                                                 [100%]
-24 passed in 26.87s
+tests/test_extractor.py::test_kill_after_page_50_rerun_matches_clean PASSED [  4%]
+tests/test_extractor.py::test_bounded_retry_after_and_backoff PASSED     [  8%]
+tests/test_extractor.py::test_fails_cleanly_on_auth_and_retry_exhaustion[401-HTTPError] PASSED [ 12%]
+tests/test_extractor.py::test_fails_cleanly_on_auth_and_retry_exhaustion[503-RuntimeError] PASSED [ 16%]
+tests/test_extractor.py::test_windows_are_nonoverlapping_and_exclusive PASSED [ 20%]
+tests/test_extractor.py::test_hard_limit_is_a_sliding_second PASSED      [ 24%]
+tests/test_extractor.py::test_retry_after_http_date PASSED               [ 28%]
+tests/test_sources.py::test_source_pagination_and_invalid_token PASSED   [ 32%]
+tests/test_sources.py::test_schema_drift_and_marker_validation PASSED    [ 36%]
+tests/test_sources.py::test_coverage_requires_all_intervals PASSED       [ 40%]
+tests/test_sources.py::test_privacy_removes_a_malformed_line_when_its_leading_order_key_survives PASSED [ 44%]
+tests/test_spark.py::test_latest_order_and_point_in_time_enrichment PASSED [ 48%]
+tests/test_spark.py::test_malformed_rows_are_classified_without_copying_the_payload PASSED [ 52%]
+tests/test_sql.py::test_all_view_definitions_parse_and_are_catalogued[curated.dim_customer] PASSED [ 56%]
+tests/test_sql.py::test_all_view_definitions_parse_and_are_catalogued[curated.dim_product] PASSED [ 60%]
+tests/test_sql.py::test_all_view_definitions_parse_and_are_catalogued[marts.daily_growth] PASSED [ 64%]
+tests/test_sql.py::test_all_view_definitions_parse_and_are_catalogued[marts.daily_sales] PASSED [ 68%]
+tests/test_sql.py::test_all_view_definitions_parse_and_are_catalogued[marts.frequent_customers] PASSED [ 72%]
+tests/test_sql.py::test_all_view_definitions_parse_and_are_catalogued[marts.marketing_audience] PASSED [ 76%]
+tests/test_sql.py::test_all_view_definitions_parse_and_are_catalogued[marts.operations] PASSED [ 80%]
+tests/test_sql.py::test_all_view_definitions_parse_and_are_catalogued[marts.reconciliation_exceptions] PASSED [ 84%]
+tests/test_sql.py::test_all_view_definitions_parse_and_are_catalogued[marts.region_history] PASSED [ 88%]
+tests/test_sql.py::test_all_view_definitions_parse_and_are_catalogued[marts.repeat_purchase] PASSED [ 92%]
+tests/test_sql.py::test_all_view_definitions_parse_and_are_catalogued[marts.top_products] PASSED [ 96%]
+tests/test_sql.py::test_openapi_is_valid PASSED                          [100%]
 
-Local full HTTP application and extractor rehearsal
-local Flask-to-extractor trial
-interrupted pages=50 visible window commits=0 exit=137
-rerun pages=75 rows=37500 distinct_orders=37500 sha256=627df899f5da65849c433eb50c75781210c9d860f420636e524f8bc6102addab
-clean pages=75 rows=37500 distinct_orders=37500 sha256=627df899f5da65849c433eb50c75781210c9d860f420636e524f8bc6102addab
-
-Airflow 2.10.5 with Google provider 12.0.0
-commerce_backfill 2 None
-commerce_catalog_weekly 1 5 2 * * SUN
-commerce_files_daily 1 5 2 * * *
-commerce_freshness 2 */15 * * * *
-commerce_orders_hourly 2 0 * * * *
-commerce_publish 5 Dataset or */15 * * * *
-DAG imports passed; Dataproc batch fields accepted by the installed client.
-
-Terraform 1.12.2
-Formatting check and HCL parsing passed for both stacks.
-Google provider initialization succeeded for both stacks.
-Provider validation could not bind its local Unix socket in this workspace.
-No GCP queries, billing, IAM checks or cloud deployment were performed.
+============================= 25 passed in 28.95s ==============================

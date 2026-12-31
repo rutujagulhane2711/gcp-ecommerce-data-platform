@@ -35,7 +35,7 @@ def retry_after(value, now):
         return max(0, float(value))
     except ValueError:
         try:
-            return max(0, (parsedate_to_datetime(value).timestamp() - now()).total_seconds())
+            return max(0, (parsedate_to_datetime(value) - now()).total_seconds())
         except (TypeError, ValueError, OverflowError):
             return 0
 
