@@ -9,11 +9,16 @@ from airflow.exceptions import AirflowException
 from airflow.operators.python import PythonOperator, ShortCircuitOperator
 from airflow.providers.google.cloud.operators.bigquery import BigQueryInsertJobOperator
 from airflow.providers.google.cloud.operators.cloud_run import CloudRunExecuteJobOperator
-from airflow.providers.google.cloud.operators.dataproc import DataprocCreateBatchOperator
+from airflow.providers.google.cloud.operators.dataproc import (
+    DataprocCreateClusterOperator,
+    DataprocDeleteClusterOperator,
+    DataprocSubmitJobOperator,
+)
 from airflow.sensors.base import BaseSensorOperator
 from airflow.timetables.datasets import DatasetOrTimeSchedule
 from airflow.timetables.trigger import CronTriggerTimetable
 from airflow.utils.trigger_rule import TriggerRule
+from google.api_core.exceptions import NotFound
 
 from services.common import ObjectStore, log
 from services.warehouse import prepare_plan, publish_plan, release_writer
@@ -137,33 +142,76 @@ def propagate_failure():
     raise AirflowException("A publication task failed. The committed version is unchanged.")
 
 
+class DeleteSparkClusterOperator(DataprocDeleteClusterOperator):
+    def execute(self, context):
+        try:
+            return super().execute(context)
+        except NotFound:
+            self.log.info("No Spark cluster remains for this run.")
+
+
 with DAG("commerce_publish", start_date=START,
          schedule=DatasetOrTimeSchedule(timetable=CronTriggerTimetable("*/15 * * * *", timezone="UTC"),
                                         datasets=ORDERS | DAILY | WEEKLY),
          catchup=False, max_active_runs=1, default_args=DEFAULTS, user_defined_macros=MACROS) as publisher:
     plan = ShortCircuitOperator(task_id="select_ready_sources", python_callable=plan_writer,
                                 ignore_downstream_trigger_rules=False)
-    batch = DataprocCreateBatchOperator(
-        task_id="spark", project_id=PROJECT, region=REGION, batch_id="commerce-" + RUN_KEY + "-{{ ti.try_number }}",
-        batch={
-            "pyspark_batch": {
+    cluster_name = "commerce-" + RUN_KEY
+    cluster = DataprocCreateClusterOperator(
+        task_id="create_spark_cluster",
+        project_id=PROJECT,
+        region=REGION,
+        cluster_name=cluster_name,
+        cluster_config={
+            "config_bucket": ASSETS,
+            "temp_bucket": ASSETS,
+            "gce_cluster_config": {
+                "subnetwork_uri": NETWORK,
+                "internal_ip_only": True,
+                "service_account": SPARK_SA,
+                "service_account_scopes": ["https://www.googleapis.com/auth/cloud-platform"],
+            },
+            "master_config": {
+                "num_instances": 1,
+                "machine_type_uri": "e2-standard-4",
+                "disk_config": {"boot_disk_type": "pd-balanced", "boot_disk_size_gb": 50},
+            },
+            "software_config": {
+                "image_version": "2.2-debian12",
+                "properties": {"dataproc:dataproc.allow.zero.workers": "true"},
+            },
+            "lifecycle_config": {"auto_delete_ttl": {"seconds": 3600}},
+        },
+        labels={"pipeline": "commerce", "run_id": RUN_KEY},
+        deferrable=True,
+    )
+    spark = DataprocSubmitJobOperator(
+        task_id="spark",
+        project_id=PROJECT,
+        region=REGION,
+        job={
+            "placement": {"cluster_name": cluster_name},
+            "labels": {"pipeline": "commerce", "run_id": RUN_KEY},
+            "pyspark_job": {
                 "main_python_file_uri": f"gs://{ASSETS}/spark-run.py",
                 "python_file_uris": [f"gs://{ASSETS}/spark-package.zip"],
                 "args": [CONTROL, "plans/" + RUN_KEY + "/plan.json"],
+                "properties": {
+                    "spark.sql.adaptive.enabled": "true",
+                    "spark.sql.adaptive.advisoryPartitionSizeInBytes": "67108864",
+                    "spark.sql.shuffle.partitions": "32",
+                    "spark.sql.parquet.outputTimestampType": "TIMESTAMP_MICROS",
+                },
             },
-            "runtime_config": {"version": "2.2", "properties": {
-                "spark.sql.adaptive.enabled": "true",
-                "spark.sql.adaptive.advisoryPartitionSizeInBytes": "67108864",
-                "spark.sql.shuffle.partitions": "32",
-                "spark.sql.parquet.outputTimestampType": "TIMESTAMP_MICROS",
-                "spark.dynamicAllocation.maxExecutors": "4",
-            }},
-            "environment_config": {"execution_config": {
-                "service_account": SPARK_SA, "subnetwork_uri": NETWORK,
-                "staging_bucket": ASSETS, "ttl": {"seconds": 2400},
-            }},
-            "labels": {"pipeline": "commerce", "run_id": RUN_KEY},
         },
+        deferrable=True,
+    )
+    cleanup = DeleteSparkClusterOperator(
+        task_id="delete_spark_cluster",
+        project_id=PROJECT,
+        region=REGION,
+        cluster_name=cluster_name,
+        trigger_rule=TriggerRule.ALL_DONE,
         deferrable=True,
     )
 
@@ -174,9 +222,10 @@ with DAG("commerce_publish", start_date=START,
     release = PythonOperator(task_id="release_writer", python_callable=give_up, trigger_rule=TriggerRule.ALL_DONE)
     watcher = PythonOperator(task_id="track_failure", python_callable=propagate_failure,
                              trigger_rule=TriggerRule.ONE_FAILED, retries=0)
-    plan >> batch >> publish
-    publish >> release
-    [plan, batch, publish, release] >> watcher
+    plan >> cluster >> spark >> publish
+    [cluster, spark] >> cleanup
+    [publish, cleanup] >> release
+    [plan, cluster, spark, publish, cleanup, release] >> watcher
 
 
 def backfill_specs(dag_run):

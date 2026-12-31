@@ -58,14 +58,14 @@ USING (
       COUNTIF(reconciliation != 'matched') AS reconciliation_errors
     FROM {fact_orders} GROUP BY order_date
   ), daily AS (
-    SELECT DATE(JSON_VALUE(j, '$.date')) AS business_date,
+    SELECT CAST(JSON_VALUE(j, '$.date') AS DATE) AS business_date,
       JSON_VALUE(j, '$.watermark') AS watermark,
       COALESCE(orders, 0) AS orders,
       COALESCE(missing_fx, 0) AS missing_fx,
       COALESCE(reconciliation_errors, 0) AS reconciliation_errors,
       JSON_VALUE(j, '$.signature') AS signature,
       COALESCE(JSON_VALUE(j, '$.files_ready') = 'true', FALSE) AS files_ready
-    FROM ready LEFT JOIN stats ON DATE(JSON_VALUE(j, '$.date')) = stats.order_date
+    FROM ready LEFT JOIN stats ON CAST(JSON_VALUE(j, '$.date') AS DATE) = stats.order_date
   )
   SELECT dataset, business_date,
     IF(files_ready AND missing_fx = 0 AND reconciliation_errors = 0
@@ -89,7 +89,7 @@ WHEN NOT MATCHED THEN INSERT ROW;
 
 MERGE `{project}.ops.pipeline_runs` t
 USING (SELECT @run_id AS run_id, @published_at AS published_at, @input_keys AS input_keys,
-              @affected_dates AS affected_dates, @rows AS rows, @quarantined AS quarantined) s
+              @affected_dates AS affected_dates, @rows AS `rows`, @quarantined AS quarantined) s
 ON t.run_id = s.run_id
 WHEN NOT MATCHED THEN INSERT ROW;
 

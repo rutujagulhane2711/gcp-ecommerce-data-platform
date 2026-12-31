@@ -17,6 +17,9 @@ pg="$(read_secret postgres-password)"
 fernet="$(read_secret airflow-fernet)"
 admin="$(read_secret airflow-admin-password)"
 test -n "$pg" && test -n "$fernet" && test -n "$admin"
+DOCKER_CONFIG="$(mktemp -d "$state/docker-config.XXXXXXXX")"
+export DOCKER_CONFIG
+trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
 printf '%s' "$access_token" | docker login -u oauth2accesstoken --password-stdin "https://${hostname}"
 docker pull "${image}"
 docker pull postgres:16

@@ -26,6 +26,12 @@ mkdir -p .deploy
 export DEPLOY_REGION="$region" DEPLOY_ZONE="$zone" DEPLOY_BUDGET_CURRENCY="$budget_currency"
 export DEPLOY_BUDGET_UNITS="$budget_units"
 export DEPLOY_TAG="${IMAGE_TAG:-$(git rev-parse --short HEAD)}"
+deployer="$(gcloud config get-value account 2>/dev/null)"
+case "$deployer" in
+  *.gserviceaccount.com) export DEPLOY_BUILD_SUBMITTER="serviceAccount:$deployer" ;;
+  *@*) export DEPLOY_BUILD_SUBMITTER="user:$deployer" ;;
+  *) printf 'Select an authenticated account with gcloud before deployment.\n' >&2; exit 1 ;;
+esac
 python3 - <<'PY'
 import json
 import os
@@ -38,6 +44,7 @@ home = Path(".deploy")
 bootstrap = {
     "project_id": project, "region": env["DEPLOY_REGION"], "billing_account": env["BILLING_ACCOUNT"],
     "budget_currency": env["DEPLOY_BUDGET_CURRENCY"], "budget_units": int(env["DEPLOY_BUDGET_UNITS"]),
+    "build_submitter": env["DEPLOY_BUILD_SUBMITTER"],
 }
 file = home / "platform.auto.tfvars.json"
 prior = json.loads(file.read_text()) if file.exists() else {}
@@ -99,7 +106,7 @@ PY
 
 terraform -chdir=infra/platform init -input=false
 terraform -chdir=infra/platform validate
-terraform -chdir=infra/platform apply -input=false -auto-approve \
+terraform -chdir=infra/platform apply -input=false -auto-approve -parallelism=2 \
   -var-file="$repo/.deploy/platform.auto.tfvars.json"
 python3 scripts/view_governance.py "$PROJECT_ID" > .deploy/view-governance.sql
 bq --project_id="$PROJECT_ID" --location="$region" query --use_legacy_sql=false < .deploy/view-governance.sql

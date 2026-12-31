@@ -3,7 +3,7 @@
 ## Find a run
 
 1. Open Airflow through the Terraform SSH tunnel or use `./scripts/airflow.sh dags list-runs -d commerce_publish`.
-2. Open Cloud Logging and filter `jsonPayload.run_id` to the affected correlation ID. In Airflow look at the task around that timestamp. For Spark use its Dataproc batch details, then look for `spark_quality` and the run ID.
+2. Open Cloud Logging and filter `jsonPayload.run_id` to the affected correlation ID. In Airflow look at the task around that timestamp. For Spark use its Dataproc job details, then look for `spark_quality` and the run ID.
 3. Inspect `ops.pipeline_runs`, `ops.dq_results` and `ops.partition_status`. Use the run ID to trace affected dates and source manifests. Spark quarantine contains file reference and reason, with payloads kept in the restricted raw bucket.
 4. Confirm what consumers see. An authenticated analyst in the permitted group can call the status service as shown below.
 
@@ -24,7 +24,7 @@ curl -fsS -H "Authorization: Bearer $(gcloud auth print-identity-token)" \
 | Source corrected an already extracted interval | Run the backfill with `refresh: true` for the exact previously extracted window. | New complete attempt is selected, and older record timestamps cannot displace newer ones. |
 | Replay date range from raw | Run `./scripts/replay.sh YYYY-MM-DD YYYY-MM-DD` with an exclusive end. Use the full history range for a full replay. | Run records affected dates and accepted snapshots. Reconcile facts and consumer queries. |
 | Reprocess quarantined lines | Review the reason and original data as an authorized engineer. Ask the source to write a corrected complete file with a higher revision, then trigger `commerce_publish`. | Lower bad-row rate, no silent mutation of the source audit trail. |
-| Stale warehouse lease | Find the owning run ID in Firestore `commerce-control/locks/warehouse_writer`. Confirm the owning airflow run and Dataproc batch have terminated. Delete the stale lock document in the Firestore console, then retry. | One writer owns the new run and earlier evidence stays available. |
+| Stale warehouse lease | Find the owning run ID in Firestore `commerce-control/locks/warehouse_writer`. Confirm the owning airflow run and Dataproc job have terminated. Delete the stale lock document in the Firestore console, then retry. | One writer owns the new run and earlier evidence stays available. |
 
 Backfill maps distinct windows to up to four parallel Airflow tasks. A shared client limiter and API-side hard limiter use Firestore. The Cloud Run task clears its exact-window lock on normal completion and on the page-50 test exit. If a process is externally killed, its lock expires just after the Cloud Run job timeout. Inspect the owning execution before clearing it early.
 
@@ -43,7 +43,7 @@ Backfill maps distinct windows to up to four parallel Airflow tasks. A shared cl
 ## Erase one synthetic customer
 
 1. Before the request, record a sanitized count across raw, curated and vault using authorized roles. Record a request reference in the operator ticket.
-2. Pause the scheduler and Airflow DAGs `commerce_orders_hourly`, `commerce_backfill` and `commerce_publish`. Wait until Airflow has no writer, Dataproc has no running batch and Cloud Run has no active generator or extractor. Stop ad hoc uploads during the drain.
+2. Pause the scheduler and Airflow DAGs `commerce_orders_hourly`, `commerce_backfill` and `commerce_publish`. Wait until Airflow has no writer, Dataproc has no running job or active assessment cluster and Cloud Run has no active generator or extractor. Stop ad hoc uploads during the drain.
 3. Run the job with the exact customer ID. It writes a keyed tombstone, removes rows and rewrites current GCS objects, scrubs temporary BQ data and unlinks lookup audit events. Inspect the evidence rows for the request reference. Verify the customer no longer appears in `marts.marketing_audience` or in a support lookup.
 4. Resume schedules. Replay a source window and confirm the tombstone prevents the record from reappearing.
 
@@ -61,6 +61,6 @@ The GCS version and soft-delete settings are off for newly created trial buckets
 
 ## Operate the live demo
 
-- Confirm the personal project, Cloud Run URLs, six DAGs, latest hourly source watermark, private IAM personas, a successful Dataproc batch, and verified email alerts.
+- Confirm the personal project, Cloud Run URLs, six DAGs, latest hourly source watermark, private IAM personas, a successful Dataproc job, and verified email alerts.
 - Save relevant logs, query rows and elapsed redeploy time. Use the same date ranges and project in all evidence.
 - Stop after evidence and billing are captured if the live session is complete. Run `./scripts/teardown.sh` using the same checkout and inspect remaining project resources.
